@@ -132,7 +132,7 @@ function Header() {
               <div className="absolute top-full left-0 mt-2 w-56 bg-white shadow-xl rounded-2xl border border-gray-200 z-50 py-3">
                 <div className="flex flex-col">
                   <Link 
-                    to="/ai-ad-creation" 
+                    to="/chat" 
                     className="px-4 py-3 text-left transition font-medium cursor-pointer hover:bg-gray-50 rounded-lg mx-2"
                     style={{ fontWeight: 500 }}
                     onClick={() => setOpenFeatures(false)}
@@ -175,7 +175,10 @@ function Header() {
         {/* Desktop Auth / CTA Buttons */}
         <div className="hidden md:flex items-center space-x-4">
           <Link to="/chat" className="cursor-pointer transition font-medium px-4 py-2 rounded-full hover:bg-gray-200">
-            Generate Image
+            Create Ad
+          </Link>
+          <Link to="/editor" className="cursor-pointer transition font-medium px-4 py-2 rounded-full hover:bg-gray-200">
+            Editor
           </Link>
           
           {user ? (
@@ -325,7 +328,7 @@ function Header() {
                       </Link>
                      
                       <Link 
-                        to="/ad-editing" 
+                        to="/editor" 
                         className="block w-full text-left py-2 px-3 rounded-lg hover:bg-gray-50"
                         onClick={closeMobileMenu}
                       >
@@ -372,7 +375,14 @@ function Header() {
                     className="block w-full text-center py-3 rounded-lg font-medium border border-gray-300 hover:bg-gray-50"
                     onClick={closeMobileMenu}
                   >
-                    Generate Images
+                    Create Ad
+                  </Link>
+                  <Link 
+                    to="/editor" 
+                    className="block w-full text-center py-3 rounded-lg font-medium border border-gray-300 hover:bg-gray-50"
+                    onClick={closeMobileMenu}
+                  >
+                    Editor
                   </Link>
                   
                   {user ? (
