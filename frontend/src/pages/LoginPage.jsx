@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { FaArrowRight, FaEye, FaEyeSlash, FaEnvelope, FaLock } from "react-icons/fa";
-import { Link, useNavigate } from "react-router-dom";
-import { login } from "../services/api";
+import { Link, useNavigate } from "react-router-dom";import { login } from "../services/api";
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -227,8 +226,8 @@ function LoginPage() {
             <div className="mt-8 sm:mt-10 pt-6 border-t border-gray-200">
               <div className="flex flex-wrap justify-center gap-4 sm:gap-6 text-xs text-gray-600">
                 <a href="#" className="hover:text-black transition-colors">Legal Center</a>
-                <a href="#" className="hover:text-black transition-colors">Terms of Use</a>
-                <a href="#" className="hover:text-black transition-colors">Privacy Policy</a>
+                <Link to="/terms" className="hover:text-black transition-colors">Terms of Use</Link>
+                <Link to="/privacy" className="hover:text-black transition-colors">Privacy Policy</Link>
               </div>
             </div>
           </div>

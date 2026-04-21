@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { authFetch } from "../services/authFetch";
 import {
   FaPaperPlane,
   FaUpload,
@@ -27,6 +28,7 @@ import { LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
 
 function ChatbotPage() {
   const navigate = useNavigate();
+  const { sessionId: urlSessionId } = useParams();
 
   const primaryColor = "#5bf0a5";
   const bgColor = "#000";
@@ -56,7 +58,7 @@ function ChatbotPage() {
   const [availableModels, setAvailableModels] = useState([{ id: "default", name: "AdGenie" }]);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [sessionId, setSessionId] = useState(localStorage.getItem('adgenie_sessionId') || null);
+  const [sessionId, setSessionId] = useState(urlSessionId || localStorage.getItem('adgenie_sessionId') || null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [sessions, setSessions] = useState([]);
   const [currentSessionTitle, setCurrentSessionTitle] = useState("New Chat");
@@ -150,10 +152,7 @@ function ChatbotPage() {
 
   const fetchSessions = async () => {
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`http://localhost:5000/api/chatbot/sessions?sessionId=${sessionId}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const response = await authFetch(`http://localhost:5000/api/chatbot/sessions?sessionId=${sessionId}`);
         if (response.status === 401) {
             handleAuthError();
             return;
@@ -176,10 +175,8 @@ function ChatbotPage() {
 
   const deleteSession = async (sid) => {
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`http://localhost:5000/api/chatbot/session/${sid}`, {
+        const response = await authFetch(`http://localhost:5000/api/chatbot/session/${sid}`, {
             method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await response.json();
         
@@ -198,10 +195,8 @@ function ChatbotPage() {
 
   const toggleShare = async (sid, currentPublic) => {
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`http://localhost:5000/api/chatbot/session/${sid}/share`, {
+        const response = await authFetch(`http://localhost:5000/api/chatbot/session/${sid}/share`, {
             method: 'PATCH',
-            headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await response.json();
         
@@ -234,14 +229,15 @@ function ChatbotPage() {
     if (sid === sessionId) return;
     setSessionId(sid);
     localStorage.setItem('adgenie_sessionId', sid);
-    setIsLoading(true); // Show loader while switching
-    // History fetch will be triggered by the sessionId change in useEffect or manually
+    navigate(`/chat/${sid}`, { replace: true });
+    setIsLoading(true);
   };
 
   const startNewChat = () => {
     const newSid = `session_${Date.now()}`;
     setSessionId(newSid);
     localStorage.setItem('adgenie_sessionId', newSid);
+    navigate(`/chat/${newSid}`, { replace: true });
     setMessages([{
         id: Date.now(),
         text: "Describe your ad idea or upload an image. I'll generate ads for you.",
@@ -255,18 +251,21 @@ function ChatbotPage() {
     fetchSessions();
   }, [sessionId]);
 
+  // Sync sessionId when URL param changes (direct navigation)
+  useEffect(() => {
+    if (urlSessionId && urlSessionId !== sessionId) {
+      setSessionId(urlSessionId);
+      localStorage.setItem('adgenie_sessionId', urlSessionId);
+    }
+  }, [urlSessionId]);
+
   useEffect(() => {
     const fetchHistory = async () => {
         if (!sessionId) return;
         setIsLoading(true);
         try {
             let url = `http://localhost:5000/api/chatbot/history?sessionId=${sessionId}`;
-            const token = localStorage.getItem('token');
-            const response = await fetch(url, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
+            const response = await authFetch(url);
 
             if (response.status === 401) {
                 handleAuthError();
@@ -332,10 +331,7 @@ function ChatbotPage() {
   useEffect(() => {
     const fetchModels = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await fetch("http://localhost:5000/api/models", {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+      const response = await authFetch("http://localhost:5000/api/models");
 
         if (response.status === 401) {
             handleAuthError();
@@ -381,10 +377,8 @@ function ChatbotPage() {
     if (!window.confirm("Are you sure you want to delete this model configuration?")) return;
 
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`http://localhost:5000/api/models/${modelId}`, {
+        const response = await authFetch(`http://localhost:5000/api/models/${modelId}`, {
             method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await response.json();
         
@@ -435,13 +429,8 @@ function ChatbotPage() {
     setUploadedImagePreview(null);
 
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch("http://localhost:5000/api/chatbot/chat", {
+        const response = await authFetch("http://localhost:5000/api/chatbot/chat", {
             method: "POST",
-            headers: { 
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
-            },
             body: JSON.stringify({ 
                 message: currentPrompt,
                 sessionId: sessionId,
@@ -506,6 +495,8 @@ function ChatbotPage() {
 
         // Refresh sessions list to get updated titles
         fetchSessions();
+        // Update URL to reflect the active session
+        if (sessionId) navigate(`/chat/${sessionId}`, { replace: true });
 
     } catch (error) {
         console.error("Chat error:", error);

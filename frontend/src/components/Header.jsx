@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { FaArrowRight, FaChevronDown, FaTimes, FaSignOutAlt, FaCog } from "react-icons/fa";
+import { FaArrowRight, FaChevronDown, FaTimes, FaSignOutAlt, FaCog, FaShieldAlt } from "react-icons/fa";
 import { FaCircleUser } from "react-icons/fa6";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 function Header() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [openFeatures, setOpenFeatures] = useState(false);
   const [openProfile, setOpenProfile] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -28,6 +29,25 @@ function Header() {
         console.error('Error parsing user data:', error);
       }
     }
+
+    const handleUserUpdate = () => {
+      const updatedUserData = localStorage.getItem('user');
+      if (updatedUserData) {
+        try {
+          setUser(JSON.parse(updatedUserData));
+        } catch (error) {
+          console.error('Error parsing updated user data:', error);
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleUserUpdate);
+    window.addEventListener('userUpdate', handleUserUpdate);
+
+    return () => {
+      window.removeEventListener('storage', handleUserUpdate);
+      window.removeEventListener('userUpdate', handleUserUpdate);
+    };
   }, []);
 
   // Handle scroll effect
@@ -97,6 +117,8 @@ function Header() {
     navigate('/login');
   };
 
+  const isFeaturesActive = ["/chat", "/editor", "/analytics"].includes(location.pathname);
+
   // Handle mobile features dropdown toggle
   const toggleMobileFeatures = () => {
     setOpenFeatures(!openFeatures);
@@ -113,15 +135,15 @@ function Header() {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <div className="hidden md:flex items-center space-x-4 lg:space-x-8 relative features-dropdown">
+        <div className="hidden md:flex items-center space-x-4 lg:space-x-8 relative">
           {/* Features Dropdown */}
-          <div className="relative">
+          <div className="relative features-dropdown">
             <button 
-              className="flex items-center gap-2 font-medium px-4 py-2 rounded-full transition cursor-pointer" 
+              className="flex items-center gap-2 font-medium px-4 py-2 rounded-full transition cursor-pointer hover:bg-gray-100" 
               style={{ 
                 fontWeight: 500,
-                backgroundColor: openFeatures ? primaryColorLight : "transparent",
-                color: openFeatures ? primaryColor : "black"
+                backgroundColor: (openFeatures || (isFeaturesActive && !["/chat", "/editor"].includes(location.pathname))) ? "#e5e7eb" : "transparent",
+                color: "black"
               }}
               onClick={() => setOpenFeatures(!openFeatures)}
             >
@@ -133,8 +155,18 @@ function Header() {
                 <div className="flex flex-col">
                   <Link 
                     to="/chat" 
-                    className="px-4 py-3 text-left transition font-medium cursor-pointer hover:bg-gray-50 rounded-lg mx-2"
-                    style={{ fontWeight: 500 }}
+                    className="px-4 py-3 text-left transition font-medium cursor-pointer rounded-lg mx-2 transition-colors"
+                    style={{ 
+                      fontWeight: 500,
+                      backgroundColor: location.pathname === "/chat" ? "#e5e7eb" : "transparent",
+                      color: "black"
+                    }}
+                    onMouseEnter={(e) => {
+                      if (location.pathname !== "/chat") e.currentTarget.style.backgroundColor = "#f3f4f6";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (location.pathname !== "/chat") e.currentTarget.style.backgroundColor = "transparent";
+                    }}
                     onClick={() => setOpenFeatures(false)}
                   >
                     AI Ad Creation
@@ -142,16 +174,36 @@ function Header() {
                 
                   <Link 
                     to="/editor" 
-                    className="px-4 py-3 text-left transition font-medium cursor-pointer hover:bg-gray-50 rounded-lg mx-2"
-                    style={{ fontWeight: 500 }}
+                    className="px-4 py-3 text-left transition font-medium cursor-pointer rounded-lg mx-2 transition-colors"
+                    style={{ 
+                      fontWeight: 500,
+                      backgroundColor: location.pathname === "/editor" ? "#e5e7eb" : "transparent",
+                      color: "black"
+                    }}
+                    onMouseEnter={(e) => {
+                      if (location.pathname !== "/editor") e.currentTarget.style.backgroundColor = "#f3f4f6";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (location.pathname !== "/editor") e.currentTarget.style.backgroundColor = "transparent";
+                    }}
                     onClick={() => setOpenFeatures(false)}
                   >
                     Ad Editing
                   </Link>
                   <Link 
                     to="/analytics" 
-                    className="px-4 py-3 text-left transition font-medium cursor-pointer hover:bg-gray-50 rounded-lg mx-2"
-                    style={{ fontWeight: 500 }}
+                    className="px-4 py-3 text-left transition font-medium cursor-pointer rounded-lg mx-2 transition-colors"
+                    style={{ 
+                      fontWeight: 500,
+                      backgroundColor: location.pathname === "/analytics" ? "#e5e7eb" : "transparent",
+                      color: "black"
+                    }}
+                    onMouseEnter={(e) => {
+                      if (location.pathname !== "/analytics") e.currentTarget.style.backgroundColor = "#f3f4f6";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (location.pathname !== "/analytics") e.currentTarget.style.backgroundColor = "transparent";
+                    }}
                     onClick={() => setOpenFeatures(false)}
                   >
                     Analytics
@@ -161,23 +213,88 @@ function Header() {
             )}
           </div>
 
-          <Link to="/blog" className="cursor-pointer transition font-medium px-4 py-2 rounded-full hover:bg-gray-200">
+          <Link 
+            to="/blog" 
+            className="cursor-pointer transition font-medium px-4 py-2 rounded-full transition-colors"
+            style={{ 
+              backgroundColor: location.pathname === "/blog" ? "#e5e7eb" : "transparent",
+              color: "black"
+            }}
+            onMouseEnter={(e) => {
+              if (location.pathname !== "/blog") e.currentTarget.style.backgroundColor = "#f3f4f6";
+            }}
+            onMouseLeave={(e) => {
+              if (location.pathname !== "/blog") e.currentTarget.style.backgroundColor = "transparent";
+            }}
+          >
             Blog
           </Link>
-          <Link to="/pricing" className="cursor-pointer transition font-medium px-4 py-2 rounded-full hover:bg-gray-200">
+          <Link 
+            to="/pricing" 
+            className="cursor-pointer transition font-medium px-4 py-2 rounded-full transition-colors"
+            style={{ 
+              backgroundColor: location.pathname === "/pricing" ? "#e5e7eb" : "transparent",
+              color: "black"
+            }}
+            onMouseEnter={(e) => {
+              if (location.pathname !== "/pricing") e.currentTarget.style.backgroundColor = "#f3f4f6";
+            }}
+            onMouseLeave={(e) => {
+              if (location.pathname !== "/pricing") e.currentTarget.style.backgroundColor = "transparent";
+            }}
+          >
             Pricing
           </Link>
-          <Link to="/contact" className="cursor-pointer transition font-medium px-4 py-2 rounded-full hover:bg-gray-200">
+          <Link 
+            to="/contact" 
+            className="cursor-pointer transition font-medium px-4 py-2 rounded-full transition-colors"
+            style={{ 
+              backgroundColor: location.pathname === "/contact" ? "#e5e7eb" : "transparent",
+              color: "black"
+            }}
+            onMouseEnter={(e) => {
+              if (location.pathname !== "/contact") e.currentTarget.style.backgroundColor = "#f3f4f6";
+            }}
+            onMouseLeave={(e) => {
+              if (location.pathname !== "/contact") e.currentTarget.style.backgroundColor = "transparent";
+            }}
+          >
             Contact
           </Link>
         </div>
 
         {/* Desktop Auth / CTA Buttons */}
         <div className="hidden md:flex items-center space-x-4">
-          <Link to="/chat" className="cursor-pointer transition font-medium px-4 py-2 rounded-full hover:bg-gray-200">
+          <Link 
+            to="/chat" 
+            className="cursor-pointer transition font-medium px-4 py-2 rounded-full transition-colors"
+            style={{ 
+              backgroundColor: location.pathname === "/chat" ? "#e5e7eb" : "transparent",
+              color: "black"
+            }}
+            onMouseEnter={(e) => {
+              if (location.pathname !== "/chat") e.currentTarget.style.backgroundColor = "#f3f4f6";
+            }}
+            onMouseLeave={(e) => {
+              if (location.pathname !== "/chat") e.currentTarget.style.backgroundColor = "transparent";
+            }}
+          >
             Create Ad
           </Link>
-          <Link to="/editor" className="cursor-pointer transition font-medium px-4 py-2 rounded-full hover:bg-gray-200">
+          <Link 
+            to="/editor" 
+            className="cursor-pointer transition font-medium px-4 py-2 rounded-full transition-colors"
+            style={{ 
+              backgroundColor: location.pathname === "/editor" ? "#e5e7eb" : "transparent",
+              color: "black"
+            }}
+            onMouseEnter={(e) => {
+              if (location.pathname !== "/editor") e.currentTarget.style.backgroundColor = "#f3f4f6";
+            }}
+            onMouseLeave={(e) => {
+              if (location.pathname !== "/editor") e.currentTarget.style.backgroundColor = "transparent";
+            }}
+          >
             Editor
           </Link>
           
@@ -188,12 +305,20 @@ function Header() {
                 onClick={() => setOpenProfile(!openProfile)}
                 className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-gray-100"
               >
-                <div className="w-9 h-9 rounded-full border-2 border-black flex items-center justify-center">
+                <div className="w-9 h-9 rounded-full border-2 border-black flex items-center justify-center overflow-hidden">
                   <div
-                    className="w-7 h-7 rounded-full flex items-center justify-center"
+                    className="w-7 h-7 rounded-full flex items-center justify-center overflow-hidden"
                     style={{ backgroundColor: primaryColor }}
                   >
-                    <FaCircleUser size={14} className="text-black" />
+                    {user?.profileImage ? (
+                      <img 
+                        src={`http://localhost:5000${user.profileImage}`} 
+                        alt="Profile" 
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <FaCircleUser size={14} className="text-black" />
+                    )}
                   </div>
                 </div>
               </button>
@@ -218,6 +343,18 @@ function Header() {
                   >
                     <FaCircleUser /> Profile
                   </Link>
+                  
+                  {/* Admin Panel link — only for admins */}
+                  {user?.role === 'admin' && (
+                    <Link
+                      to="/admin"
+                      className="flex items-center gap-2 px-4 py-3 hover:bg-gray-50 font-semibold"
+                      style={{ color: "#3dd989" }}
+                      onClick={() => setOpenProfile(false)}
+                    >
+                      <FaShieldAlt size={13} /> Admin Panel
+                    </Link>
+                  )}
                   
                   {/* Settings link */}
                   <Link 
@@ -287,12 +424,20 @@ function Header() {
                 {user && (
                   <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full border-2 border-black flex items-center justify-center">
+                      <div className="w-9 h-9 rounded-full border-2 border-black flex items-center justify-center overflow-hidden">
                         <div
-                          className="w-7 h-7 rounded-full flex items-center justify-center"
+                          className="w-7 h-7 rounded-full flex items-center justify-center overflow-hidden"
                           style={{ backgroundColor: primaryColor }}
                         >
-                          <FaCircleUser size={14} className="text-black" />
+                          {user?.profileImage ? (
+                            <img 
+                              src={`http://localhost:5000${user.profileImage}`} 
+                              alt="Profile" 
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <FaCircleUser size={14} className="text-black" />
+                          )}
                         </div>
                       </div>
                       <div>
@@ -320,8 +465,12 @@ function Header() {
                   {openFeatures && (
                     <div className="mt-3 ml-4 space-y-2">
                       <Link 
-                        to="/ai-ad-creation" 
-                        className="block w-full text-left py-2 px-3 rounded-lg hover:bg-gray-50"
+                        to="/chat" 
+                        className="block w-full text-left py-2 px-3 rounded-lg transition-colors"
+                        style={{ 
+                          backgroundColor: location.pathname === "/chat" ? "#e5e7eb" : "transparent",
+                          color: "black"
+                        }}
                         onClick={closeMobileMenu}
                       >
                         AI Ad Creation
@@ -329,14 +478,22 @@ function Header() {
                      
                       <Link 
                         to="/editor" 
-                        className="block w-full text-left py-2 px-3 rounded-lg hover:bg-gray-50"
+                        className="block w-full text-left py-2 px-3 rounded-lg transition-colors"
+                        style={{ 
+                          backgroundColor: location.pathname === "/editor" ? "#e5e7eb" : "transparent",
+                          color: "black"
+                        }}
                         onClick={closeMobileMenu}
                       >
                         Ad Editing
                       </Link>
                       <Link 
                         to="/analytics" 
-                        className="block w-full text-left py-2 px-3 rounded-lg hover:bg-gray-50"
+                        className="block w-full text-left py-2 px-3 rounded-lg transition-colors"
+                        style={{ 
+                          backgroundColor: location.pathname === "/analytics" ? "#e5e7eb" : "transparent",
+                          color: "black"
+                        }}
                         onClick={closeMobileMenu}
                       >
                         Analytics
@@ -348,21 +505,33 @@ function Header() {
                 {/* Mobile Navigation Links */}
                 <Link 
                   to="/blog" 
-                  className="block px-4 py-3 border-b border-gray-100 hover:bg-gray-50"
+                  className="block px-4 py-3 border-b border-gray-100 transition-colors"
+                  style={{ 
+                    backgroundColor: location.pathname === "/blog" ? "#e5e7eb" : "transparent",
+                    color: "black"
+                  }}
                   onClick={closeMobileMenu}
                 >
                   Blog
                 </Link>
                 <Link 
                   to="/pricing" 
-                  className="block px-4 py-3 border-b border-gray-100 hover:bg-gray-50"
+                  className="block px-4 py-3 border-b border-gray-100 transition-colors"
+                  style={{ 
+                    backgroundColor: location.pathname === "/pricing" ? "#e5e7eb" : "transparent",
+                    color: "black"
+                  }}
                   onClick={closeMobileMenu}
                 >
                   Pricing
                 </Link>
                 <Link 
                   to="/contact" 
-                  className="block px-4 py-3 border-b border-gray-100 hover:bg-gray-50"
+                  className="block px-4 py-3 border-b border-gray-100 transition-colors"
+                  style={{ 
+                    backgroundColor: location.pathname === "/contact" ? "#e5e7eb" : "transparent",
+                    color: "black"
+                  }}
                   onClick={closeMobileMenu}
                 >
                   Contact
@@ -372,14 +541,22 @@ function Header() {
                 <div className="p-4 space-y-3">
                   <Link 
                     to="/chat" 
-                    className="block w-full text-center py-3 rounded-lg font-medium border border-gray-300 hover:bg-gray-50"
+                    className="block w-full text-center py-3 rounded-lg font-medium border border-gray-300 transition-colors"
+                    style={{ 
+                      backgroundColor: location.pathname === "/chat" ? "#e5e7eb" : "transparent",
+                      color: "black"
+                    }}
                     onClick={closeMobileMenu}
                   >
                     Create Ad
                   </Link>
                   <Link 
                     to="/editor" 
-                    className="block w-full text-center py-3 rounded-lg font-medium border border-gray-300 hover:bg-gray-50"
+                    className="block w-full text-center py-3 rounded-lg font-medium border border-gray-300 transition-colors"
+                    style={{ 
+                      backgroundColor: location.pathname === "/editor" ? "#e5e7eb" : "transparent",
+                      color: "black"
+                    }}
                     onClick={closeMobileMenu}
                   >
                     Editor
@@ -395,6 +572,16 @@ function Header() {
                       >
                         Profile
                       </Link>
+                      {user?.role === 'admin' && (
+                        <Link
+                          to="/admin"
+                          className="block w-full text-center py-3 rounded-lg font-semibold border"
+                          style={{ borderColor: "#3dd989", color: "#3dd989", backgroundColor: "#f0fdf8" }}
+                          onClick={closeMobileMenu}
+                        >
+                          <FaShieldAlt className="inline mr-2" size={12} />Admin Panel
+                        </Link>
+                      )}
                       <button 
                         onClick={() => {
                           handleLogout();

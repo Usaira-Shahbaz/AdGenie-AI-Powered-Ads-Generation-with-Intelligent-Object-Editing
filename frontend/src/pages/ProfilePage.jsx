@@ -25,6 +25,7 @@ import {
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import Footer from "./../components/Footer";
+import { updateProfile, uploadProfileImage, getProfile } from "../services/api";
 
 function ProfilePage() {
   const navigate = useNavigate();
@@ -52,30 +53,35 @@ function ProfilePage() {
   // Check authentication and load user data
   useEffect(() => {
     const token = localStorage.getItem('token');
-    const userData = localStorage.getItem('user');
     
     if (!token) {
       navigate('/login');
       return;
     }
 
-    if (userData) {
+    const fetchProfile = async () => {
       try {
-        const parsedUser = JSON.parse(userData);
-        setUser(parsedUser);
-        setFormData({
-          name: parsedUser.name || "John Doe",
-          email: parsedUser.email || "john@example.com",
-          bio: parsedUser.bio || "Digital marketing specialist passionate about AI-powered advertising.",
-          location: parsedUser.location || "San Francisco, CA",
-          phone: parsedUser.phone || "+1 (555) 123-4567",
-          company: parsedUser.company || "TechCorp Inc.",
-          website: parsedUser.website || "https://johndoe.com"
-        });
+        const response = await getProfile();
+        if (response.success && response.data) {
+          const fetchedUser = response.data;
+          setUser(fetchedUser);
+          localStorage.setItem('user', JSON.stringify(fetchedUser));
+          setFormData({
+            name: fetchedUser.name || "",
+            email: fetchedUser.email || "",
+            bio: fetchedUser.bio || "Digital marketing specialist passionate about AI-powered advertising.",
+            location: fetchedUser.location || "",
+            phone: fetchedUser.phone || "",
+            company: fetchedUser.company || "",
+            website: fetchedUser.website || ""
+          });
+        }
       } catch (error) {
-        console.error('Error parsing user data:', error);
+        console.error('Error loading profile:', error);
       }
-    }
+    };
+
+    fetchProfile();
 
     // Load user stats
     setStats({
@@ -105,26 +111,53 @@ function ProfilePage() {
     }));
   };
 
-  const handleSaveProfile = () => {
-    // Here you would typically send the updated data to your backend
-    console.log('Saving profile:', formData);
-    
-    // Update localStorage
-    const updatedUser = { ...user, ...formData };
-    localStorage.setItem('user', JSON.stringify(updatedUser));
-    setUser(updatedUser);
-    
-    setIsEditing(false);
+  const handleSaveProfile = async () => {
+    try {
+      const response = await updateProfile(formData);
+      if (response.success) {
+        console.log('Profile saved successfully');
+        const updatedUser = response.data;
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+        setUser(updatedUser);
+        window.dispatchEvent(new Event('userUpdate'));
+        setIsEditing(false);
+      }
+    } catch (error) {
+      console.error('Error saving profile:', error);
+      alert('Failed to save profile. Please try again.');
+    }
   };
 
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert("File size should be less than 5MB");
+      return;
+    }
+
     setIsUploading(true);
-    // Simulate upload process
-    setTimeout(() => {
+    
+    try {
+      const formDataUpload = new FormData();
+      formDataUpload.append('profileImage', file);
+
+      const response = await uploadProfileImage(formDataUpload);
+      if (response.success) {
+        const updatedUser = response.data;
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+        setUser(updatedUser);
+        window.dispatchEvent(new Event('userUpdate'));
+        console.log('Image uploaded successfully');
+      }
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      alert('Failed to upload image. Please try again.');
+    } finally {
       setIsUploading(false);
-      // Here you would handle the actual image upload
-      console.log('Image uploaded');
-    }, 1500);
+    }
   };
 
   const recentActivities = [
@@ -164,7 +197,16 @@ function ProfilePage() {
               {/* Profile Picture with Upload - Mobile Responsive */}
               <div className="relative group self-center sm:self-auto">
                 <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-full border-4 border-white overflow-hidden bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                  <FaUser className="text-3xl sm:text-4xl md:text-5xl text-gray-400" />
+                  {user?.profileImage ? (
+                    <img 
+                      src={`http://localhost:5000${user.profileImage}`} 
+                      alt="Profile" 
+                      className="w-full h-full object-cover"
+                      key={user.profileImage}
+                    />
+                  ) : (
+                    <FaUser className="text-3xl sm:text-4xl md:text-5xl text-gray-400" />
+                  )}
                 </div>
                 <label 
                   htmlFor="profileImage"

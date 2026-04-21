@@ -5,10 +5,15 @@ const apiRequest = async (endpoint, options = {}) => {
   const token = localStorage.getItem('token');
   
   const headers = {
-    'Content-Type': 'application/json',
     ...(token && { 'Authorization': `Bearer ${token}` }),
     ...options.headers
   };
+
+  // Only add Content-Type: application/json if it's not a FormData request
+  // and no Content-Type was explicitly provided
+  if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   try {
     const response = await fetch(url, {
@@ -27,6 +32,15 @@ const apiRequest = async (endpoint, options = {}) => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         window.location.href = '/login';
+      }
+
+      if (response.status === 403) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        const text = await response.text();
+        let msg = 'Your account has been deactivated. Please contact support.';
+        try { msg = JSON.parse(text).message || msg; } catch (_) {}
+        throw new Error(msg);
       }
       
       const text = await response.text();
@@ -75,5 +89,19 @@ export const resetPassword = async (resetToken, newPassword, confirmPassword) =>
 
 // Example for other authenticated requests
 export const getProfile = async () => {
-  return apiRequest('/auth/profile');
+  return apiRequest('/user/profile');
+};
+
+export const updateProfile = async (profileData) => {
+  return apiRequest('/user/profile', {
+    method: 'PUT',
+    body: JSON.stringify(profileData)
+  });
+};
+
+export const uploadProfileImage = async (formData) => {
+  return apiRequest('/user/upload-image', {
+    method: 'POST',
+    body: formData
+  });
 };

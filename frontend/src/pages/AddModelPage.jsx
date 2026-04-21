@@ -13,6 +13,7 @@ import {
   FaLink
 } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
+import { authFetch } from "../services/authFetch";
 
 const STABILITY_MODELS = [
   { id: "ultra", name: "Stable Image Ultra", endpoint: "https://api.stability.ai/v2beta/stable-image/generate/ultra", description: "Highest quality images with great detail" },
@@ -78,18 +79,10 @@ function AddModelPage() {
     setIsSubmitting(true);
 
     const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-    const token = localStorage.getItem('token');
-    
-    console.log('[AddModel] Token found in localStorage:', token ? (token.substring(0, 10) + "...") : "MISSING");
-    console.log('[AddModel] Target URL:', `${API_BASE}/models`);
 
     try {
-      const response = await fetch(`${API_BASE}/models`, {
+      const response = await authFetch(`${API_BASE}/models`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
         body: JSON.stringify({
           name: modelName,
           provider: provider,
@@ -98,14 +91,6 @@ function AddModelPage() {
           endpointUrl: endpointUrl || undefined
         })
       });
-
-      if (response.status === 401) {
-        alert("Your session has expired. Please login again.");
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        navigate('/login');
-        return;
-      }
 
       const data = await response.json();
 

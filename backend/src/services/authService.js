@@ -31,7 +31,9 @@ const signup = async (name, email, password) => {
         user: {
             id: user._id,
             name: user.name,
-            email: user.email
+            email: user.email,
+            role: user.role,
+            profileImage: user.profileImage,
         },
         token
     };
@@ -50,6 +52,11 @@ const login = async (email, password) => {
         throw new AppError(constants.ERRORS.INVALID_CREDENTIALS, 401);
     }
 
+    // Check if account is active (only block if explicitly false)
+    if (user.isActive === false) {
+        throw new AppError('Your account has been deactivated. Please contact support.', 403);
+    }
+
     // Generate token
     const token = generateToken(user._id);
 
@@ -57,7 +64,9 @@ const login = async (email, password) => {
         user: {
             id: user._id,
             name: user.name,
-            email: user.email
+            email: user.email,
+            role: user.role,
+            profileImage: user.profileImage,
         },
         token
     };

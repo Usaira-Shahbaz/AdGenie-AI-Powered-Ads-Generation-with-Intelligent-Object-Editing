@@ -1,54 +1,40 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 
+// Synchronous auth check — no useEffect, no blink
+function getAuthState() {
+  const token = localStorage.getItem('token');
+  const user = localStorage.getItem('user');
+  if (!token || !user) return { auth: false, reason: 'no_token' };
+
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.exp * 1000 < Date.now()) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      return { auth: false, reason: 'expired' };
+    }
+    const parsedUser = JSON.parse(user);
+    return { auth: true, user: parsedUser };
+  } catch {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    return { auth: false, reason: 'invalid' };
+  }
+}
+
 const ProtectedRoute = ({ children }) => {
-    const [isAuthenticated, setIsAuthenticated] = useState(null);
-    const location = useLocation();
+  const location = useLocation();
+  const { auth } = getAuthState();
 
-    useEffect(() => {
-        const checkAuth = () => {
-            const token = localStorage.getItem('token');
-            const user = localStorage.getItem('user');
+  if (!auth) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
 
-            if (!token || !user) {
-                setIsAuthenticated(false);
-                return;
-            }
-
-            try {
-                // Basic JWT expiration check without external library
-                const payload = JSON.parse(atob(token.split('.')[1]));
-                const isExpired = payload.exp * 1000 < Date.now();
-
-                if (isExpired) {
-                    localStorage.removeItem('token');
-                    localStorage.removeItem('user');
-                    setIsAuthenticated(false);
-                } else {
-                    setIsAuthenticated(true);
-                }
-            } catch (error) {
-                console.error('Error parsing token:', error);
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-                setIsAuthenticated(false);
-            }
-        };
-
-        checkAuth();
-    }, [location.pathname]);
-
-    if (isAuthenticated === null) {
-        return <div className="min-h-screen flex items-center justify-center bg-white">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2" style={{ borderColor: '#5bf0a5' }}></div>
-        </div>;
-    }
-
-    if (!isAuthenticated) {
-        return <Navigate to="/login" state={{ from: location }} replace />;
-    }
-
-    return children;
+  return children;
 };
 
 export default ProtectedRoute;
+
+// Export helper so other components can use it
+export { getAuthState };

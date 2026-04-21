@@ -83,20 +83,20 @@ function ContactPage() {
     {
       icon: <FaPhone className="text-2xl" />,
       title: "Phone",
-      details: ["+1 (555) 123-4567", "+1 (555) 987-6543"],
+      details: ["+923090931916", "+923233362021"],
       subtitle: "Mon-Fri from 9am to 6pm"
     },
     {
       icon: <FaMapMarkerAlt className="text-2xl" />,
       title: "Office",
-      details: ["123 Tech Street", "San Francisco, CA 94107"],
-      subtitle: "Come visit our HQ"
+      details: ["NAMAL University Mianwali", "30 km, Talagang Road, Mianwali"],
+      subtitle: "Come visit our Campus"
     },
     {
       icon: <FaClock className="text-2xl" />,
       title: "Hours",
-      details: ["Monday - Friday: 9am - 6pm", "Saturday: 10am - 4pm"],
-      subtitle: "Sunday: Closed"
+      details: ["Monday - Friday: 9am - 6pm"],
+      subtitle: "Saturday & Sunday: Closed"
     }
   ];
 
@@ -258,7 +258,7 @@ function ContactPage() {
                             borderColor: '#d1d5db',
                             '--tw-ring-color': primaryColor
                           }}
-                          placeholder="+1 (555) 123-4567"
+                          placeholder="+923090931916"
                         />
                       </div>
                       <div>
@@ -421,7 +421,7 @@ function ContactPage() {
                 <div className="text-center">
                   <FaMapMarkerAlt className="text-4xl mx-auto mb-4 text-gray-400" />
                   <p className="text-gray-600 text-sm">Interactive Map Would Appear Here</p>
-                  <p className="text-xs text-gray-500 mt-2">123 Tech Street, San Francisco, CA 94107</p>
+                  <p className="text-xs text-gray-500 mt-2">NAMAL University Mianwali, 30 km, Talagang Road, Mianwali</p>
                 </div>
               </div>
               <div className="p-8">
@@ -443,31 +443,7 @@ function ContactPage() {
             </div>
           </div>
 
-          {/* Quick Support CTA */}
-          <div className="max-w-4xl mx-auto text-center bg-white p-12 rounded-3xl mb-20 shadow-lg border border-gray-200">
-            <h2 className="text-3xl font-bold mb-6 text-black">
-              Need Immediate Help?
-            </h2>
-            <p className="text-xl mb-10 text-gray-600 max-w-2xl mx-auto">
-              Our support team is available 24/7 for urgent technical issues.
-            </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button
-                className="px-8 py-4 rounded-lg font-semibold text-lg inline-flex items-center gap-3 transition-all hover:shadow-md text-black"
-                style={{ backgroundColor: primaryColor }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = primaryColorHover}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = primaryColor}
-              >
-                Emergency Support <FaArrowRight />
-              </button>
-              <button className="px-8 py-4 rounded-lg font-semibold text-lg inline-flex items-center gap-3 transition-all border-2 border-gray-800 text-black hover:bg-gray-50"
-                style={{ backgroundColor: 'transparent' }}
-              >
-                Schedule a Call
-              </button>
-            </div>
-          </div>
         </div>
       </section>
 

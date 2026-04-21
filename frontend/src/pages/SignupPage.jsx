@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { FaArrowRight, FaEye, FaEyeSlash, FaEnvelope, FaLock, FaUser } from "react-icons/fa";
-import { Link, useNavigate } from "react-router-dom";
-import { signup } from "../services/api";
+import { Link, useNavigate } from "react-router-dom";import { signup } from "../services/api";
 
 function SignupPage() {
   const navigate = useNavigate();
@@ -267,13 +266,13 @@ function SignupPage() {
                   />
                   <label htmlFor="agreeTerms" className="ml-3 block text-xs sm:text-sm text-gray-700">
                     I agree to AdGenie's{" "}
-                    <a href="#" className="font-medium hover:text-black transition-colors" style={{ color: primaryColor }}>
+                    <Link to="/terms" className="font-medium hover:text-black transition-colors" style={{ color: primaryColor }}>
                       Terms of Use
-                    </a>{" "}
+                    </Link>{" "}
                     and{" "}
-                    <a href="#" className="font-medium hover:text-black transition-colors" style={{ color: primaryColor }}>
+                    <Link to="/privacy" className="font-medium hover:text-black transition-colors" style={{ color: primaryColor }}>
                       Privacy Policy
-                    </a>
+                    </Link>
                   </label>
                 </div>
 
@@ -372,12 +371,12 @@ function SignupPage() {
         <div className="mt-6 sm:mt-8">
           <div className="flex flex-wrap justify-center gap-4 sm:gap-6 lg:gap-8 text-xs sm:text-sm text-gray-600">
             <a href="#" className="hover:text-black transition-colors">Legal Center</a>
-            <a href="#" className="hover:text-black transition-colors">Terms of Use</a>
-            <a href="#" className="hover:text-black transition-colors">Privacy Policy</a>
+            <Link to="/terms" className="hover:text-black transition-colors">Terms of Use</Link>
+            <Link to="/privacy" className="hover:text-black transition-colors">Privacy Policy</Link>
             <a href="#" className="hover:text-black transition-colors">Cookie Policy</a>
           </div>
           <div className="text-center text-xs sm:text-sm text-gray-500 mt-3 sm:mt-4">
-            © 2025 AdGenie. All rights reserved.
+            © 2026 AdGenie. All rights reserved.
           </div>
         </div>
       </div>
