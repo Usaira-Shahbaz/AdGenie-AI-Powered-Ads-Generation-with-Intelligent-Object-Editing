@@ -1,132 +1,112 @@
 import React from "react";
-import { FaFacebook, FaInstagram, FaTwitter, FaGoogle } from "react-icons/fa";
+import { Link } from "react-router-dom";
+import { FaGithub, FaLinkedin, FaTwitter, FaInstagram } from "react-icons/fa";
+
+const primaryColor = "#5bf0a5";
+const primaryColorHover = "#3dd989";
 
 function Footer() {
-  const primaryColor = "#5bf0a5";
-  const primaryColorHover = "#3dd989";
-
   return (
     <footer className="py-16 px-6 md:px-12 lg:px-24 bg-black border-t border-gray-900">
       <div className="max-w-7xl mx-auto">
         <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-12 mb-12">
+
+          {/* Brand */}
           <div className="lg:col-span-2">
-            <div className="font-bold text-3xl mb-6 text-white">
-              Ad<span style={{ color: primaryColorHover }}>G</span>enie
+            <div className="font-bold text-3xl mb-4 text-white">
+              <span style={{ color: primaryColorHover }}>Ad</span>Genie
               <span style={{ color: primaryColor }}>.</span>
             </div>
-            <p className="text-gray-400 mb-8 max-w-md">
+            <p className="text-gray-400 mb-6 max-w-sm text-sm leading-relaxed">
               AI-powered ad generation platform that helps businesses create
               stunning, high-converting ads in seconds.
             </p>
-            <div className="flex gap-4">
-              <div className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer hover:bg-gray-800 transition-colors">
-                <FaTwitter />
-              </div>
-              <div className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer hover:bg-gray-800 transition-colors">
-                <FaFacebook />
-              </div>
-              <div className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer hover:bg-gray-800 transition-colors">
-                <FaInstagram />
-              </div>
-              <div className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer hover:bg-gray-800 transition-colors">
-                <FaGoogle />
-              </div>
+            <div className="flex gap-3">
+              {[
+                { icon: <FaTwitter />,  href: "https://twitter.com" },
+                { icon: <FaInstagram />, href: "https://instagram.com" },
+                { icon: <FaLinkedin />, href: "https://linkedin.com" },
+                { icon: <FaGithub />,   href: "https://github.com" },
+              ].map((s, i) => (
+                <a
+                  key={i}
+                  href={s.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-9 h-9 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+                >
+                  {s.icon}
+                </a>
+              ))}
             </div>
           </div>
 
+          {/* Product */}
           <div>
-            <h4 className="text-white font-bold mb-6">Product</h4>
-            <ul className="space-y-4">
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Features
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Pricing
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Use Cases
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Updates
-                </a>
-              </li>
+            <h4 className="text-white font-bold mb-5 text-sm uppercase tracking-wider">Product</h4>
+            <ul className="space-y-3">
+              {[
+                { label: "AI Ad Creation", to: "/chat" },
+                { label: "Ad Editor",      to: "/editor" },
+                { label: "Analytics",      to: "/analytics" },
+                { label: "Pricing",        to: "/pricing" },
+                { label: "Add Model",      to: "/add-model" },
+              ].map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className="text-gray-400 hover:text-white transition-colors text-sm">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
+          {/* Resources */}
           <div>
-            <h4 className="text-white font-bold mb-6">Resources</h4>
-            <ul className="space-y-4">
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Blog
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Tutorials
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Help Center
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Community
-                </a>
-              </li>
+            <h4 className="text-white font-bold mb-5 text-sm uppercase tracking-wider">Resources</h4>
+            <ul className="space-y-3">
+              {[
+                { label: "Blog",    to: "/blog" },
+                { label: "Contact", to: "/contact" },
+                { label: "Profile", to: "/profile" },
+              ].map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className="text-gray-400 hover:text-white transition-colors text-sm">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
+          {/* Company */}
           <div>
-            <h4 className="text-white font-bold mb-6">Company</h4>
-            <ul className="space-y-4">
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  About
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Careers
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Contact
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Legal
-                </a>
-              </li>
+            <h4 className="text-white font-bold mb-5 text-sm uppercase tracking-wider">Company</h4>
+            <ul className="space-y-3">
+              {[
+                { label: "About",          to: "/about" },
+                { label: "Privacy Policy", to: "/privacy" },
+                { label: "Terms of Service", to: "/terms" },
+              ].map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className="text-gray-400 hover:text-white transition-colors text-sm">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
 
-        <div className="pt-8 border-t border-gray-900 flex flex-col md:flex-row justify-between items-center">
-          <div className="text-gray-500 mb-4 md:mb-0">
+        {/* Bottom bar */}
+        <div className="pt-8 border-t border-gray-900 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-gray-500 text-sm">
             © {new Date().getFullYear()} AdGenie. All rights reserved.
-          </div>
-          <div className="flex gap-6 text-gray-500 text-sm">
-            <a href="#" className="hover:text-white transition-colors">
-              Privacy Policy
-            </a>
-            <a href="#" className="hover:text-white transition-colors">
-              Terms of Service
-            </a>
-            <a href="#" className="hover:text-white transition-colors">
-              Cookie Policy
-            </a>
+          </p>
+          <div className="flex gap-6 text-sm">
+            <Link to="/privacy" className="text-gray-500 hover:text-white transition-colors">Privacy Policy</Link>
+            <Link to="/terms"   className="text-gray-500 hover:text-white transition-colors">Terms of Service</Link>
+            <Link to="/about"   className="text-gray-500 hover:text-white transition-colors">About</Link>
           </div>
         </div>
       </div>

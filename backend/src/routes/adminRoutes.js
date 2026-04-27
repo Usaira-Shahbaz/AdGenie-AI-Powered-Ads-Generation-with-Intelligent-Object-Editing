@@ -28,4 +28,11 @@ router.delete('/images/:id', admin.deleteImage);
 router.get('/models', admin.getAllModels);
 router.delete('/models/:id', admin.deleteModel);
 
+// Reviews
+router.get('/reviews', admin.getReviews);
+router.patch('/reviews/:id/approve', admin.approveReview);
+router.patch('/reviews/:id/reject', admin.rejectReview);
+router.patch('/reviews/:id/toggle-featured', admin.toggleFeaturedReview);
+router.delete('/reviews/:id', admin.deleteReview);
+
 module.exports = router;

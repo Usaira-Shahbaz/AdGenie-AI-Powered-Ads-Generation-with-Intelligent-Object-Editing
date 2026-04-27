@@ -37,4 +37,10 @@ export const adminApi = {
   // Models
   getModels: (params = {}) => req(`/models?${new URLSearchParams(params)}`),
   deleteModel: (id) => req(`/models/${id}`, { method: "DELETE" }),
+  // Reviews
+  getReviews: (params = {}) => req(`/reviews?${new URLSearchParams(params)}`),
+  approveReview: (id) => req(`/reviews/${id}/approve`, { method: "PATCH" }),
+  rejectReview: (id) => req(`/reviews/${id}/reject`, { method: "PATCH" }),
+  toggleFeaturedReview: (id) => req(`/reviews/${id}/toggle-featured`, { method: "PATCH" }),
+  deleteReview: (id) => req(`/reviews/${id}`, { method: "DELETE" }),
 };

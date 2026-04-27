@@ -2,6 +2,7 @@ const User = require('../models/userModel');
 const Chat = require('../models/chatModel');
 const Image = require('../models/imageModel');
 const CustomModel = require('../models/customModel');
+const Feedback = require('../models/feedbackModel');
 
 // ── OVERVIEW ────────────────────────────────────────────────────────────────
 exports.getOverview = async (req, res, next) => {
@@ -242,5 +243,69 @@ exports.deleteModel = async (req, res, next) => {
     const model = await CustomModel.findByIdAndDelete(req.params.id);
     if (!model) return res.status(404).json({ success: false, message: 'Model not found' });
     res.json({ success: true, message: 'Model deleted' });
+  } catch (err) { next(err); }
+};
+
+// ── REVIEWS (FEEDBACK) ───────────────────────────────────────────────────────
+exports.getReviews = async (req, res, next) => {
+  try {
+    const { page = 1, limit = 20, status = '' } = req.query;
+    const query = {};
+    if (status === 'approved')   query.isApproved = true;
+    if (status === 'pending')    query.isApproved = false;
+    if (status === 'featured')   { query.isApproved = true; query.featuredOnHome = true; }
+
+    const [reviews, total] = await Promise.all([
+      Feedback.find(query)
+        .sort({ featuredOnHome: -1, createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(Number(limit)),
+      Feedback.countDocuments(query),
+    ]);
+
+    res.json({ success: true, data: { reviews, total, page: Number(page), pages: Math.ceil(total / limit) } });
+  } catch (err) { next(err); }
+};
+
+exports.approveReview = async (req, res, next) => {
+  try {
+    const review = await Feedback.findByIdAndUpdate(
+      req.params.id,
+      { isApproved: true },
+      { new: true }
+    );
+    if (!review) return res.status(404).json({ success: false, message: 'Review not found' });
+    res.json({ success: true, message: 'Review approved — now visible on homepage', data: review });
+  } catch (err) { next(err); }
+};
+
+exports.rejectReview = async (req, res, next) => {
+  try {
+    const review = await Feedback.findByIdAndUpdate(
+      req.params.id,
+      { isApproved: false, featuredOnHome: false },
+      { new: true }
+    );
+    if (!review) return res.status(404).json({ success: false, message: 'Review not found' });
+    res.json({ success: true, message: 'Review hidden from homepage', data: review });
+  } catch (err) { next(err); }
+};
+
+exports.toggleFeaturedReview = async (req, res, next) => {
+  try {
+    const review = await Feedback.findById(req.params.id);
+    if (!review) return res.status(404).json({ success: false, message: 'Review not found' });
+    if (!review.isApproved) return res.status(400).json({ success: false, message: 'Approve the review first before featuring it.' });
+    review.featuredOnHome = !review.featuredOnHome;
+    await review.save();
+    res.json({ success: true, message: `Review ${review.featuredOnHome ? 'featured on' : 'removed from'} homepage`, data: review });
+  } catch (err) { next(err); }
+};
+
+exports.deleteReview = async (req, res, next) => {
+  try {
+    const review = await Feedback.findByIdAndDelete(req.params.id);
+    if (!review) return res.status(404).json({ success: false, message: 'Review not found' });
+    res.json({ success: true, message: 'Review permanently deleted' });
   } catch (err) { next(err); }
 };

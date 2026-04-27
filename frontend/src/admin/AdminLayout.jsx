@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  FaChartPie, FaUsers, FaComments, FaImage, FaRobot, FaNewspaper,
+  FaChartPie, FaUsers, FaComments, FaImage, FaRobot, FaNewspaper, FaStar,
   FaSignOutAlt, FaBars, FaTimes, FaShieldAlt, FaHome,
 } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,12 +13,13 @@ const SIDEBAR_BG   = "#0a0a0a";
 const BORDER       = "#1c1c1c";
 
 const NAV = [
-  { to: "/admin",        icon: <FaChartPie />,  label: "Overview" },
-  { to: "/admin/users",  icon: <FaUsers />,     label: "Users"    },
-  { to: "/admin/chats",  icon: <FaComments />,  label: "Chats"    },
-  { to: "/admin/images", icon: <FaImage />,     label: "Images"   },
-  { to: "/admin/models", icon: <FaRobot />,     label: "Models"   },
-  { to: "/admin/blogs",  icon: <FaNewspaper />, label: "Blogs"    },
+  { to: "/admin",          icon: <FaChartPie />,  label: "Overview" },
+  { to: "/admin/users",    icon: <FaUsers />,     label: "Users"    },
+  { to: "/admin/chats",    icon: <FaComments />,  label: "Chats"    },
+  { to: "/admin/images",   icon: <FaImage />,     label: "Images"   },
+  { to: "/admin/models",   icon: <FaRobot />,     label: "Models"   },
+  { to: "/admin/blogs",    icon: <FaNewspaper />, label: "Blogs"    },
+  { to: "/admin/reviews",  icon: <FaStar />,      label: "Reviews"  },
 ];
 
 const SCROLLBAR_CSS = `

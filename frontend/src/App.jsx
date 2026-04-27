@@ -15,6 +15,7 @@ import ProfilePage from "./pages/ProfilePage";
 import AddModelPage from "./pages/AddModelPage";
 import PublicChatPage from "./pages/PublicChatPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
+import AboutPage from "./pages/AboutPage";
 import TermsPage from "./pages/TermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -27,6 +28,7 @@ import AdminImages from "./admin/pages/AdminImages";
 import AdminModels from "./admin/pages/AdminModels";
 import AdminBlogs from "./admin/pages/AdminBlogs";
 import AdminBlogForm from "./admin/pages/AdminBlogForm";
+import AdminReviews from "./admin/pages/AdminReviews";
 import BlogDetailPage from "./pages/BlogDetailPage";
 import { getAuthState } from "./components/ProtectedRoute";
 
@@ -64,6 +66,7 @@ function App() {
           <Route path="/blog/:slug"       element={<BlogDetailPage />} />
           <Route path="/terms"   element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/about"   element={<WithHeader><AboutPage /></WithHeader>} />
 
           {/* ── All other routes require login ── */}
           <Route path="/" element={
@@ -121,6 +124,7 @@ function App() {
           <Route path="/admin/blogs"          element={<AdminRoute><AdminLayout><AdminBlogs /></AdminLayout></AdminRoute>} />
           <Route path="/admin/blogs/new"      element={<AdminRoute><AdminLayout><AdminBlogForm /></AdminLayout></AdminRoute>} />
           <Route path="/admin/blogs/edit/:id" element={<AdminRoute><AdminLayout><AdminBlogForm /></AdminLayout></AdminRoute>} />
+          <Route path="/admin/reviews"        element={<AdminRoute><AdminLayout><AdminReviews /></AdminLayout></AdminRoute>} />
 
           {/* ── Fallback ── */}
           <Route path="*" element={<Navigate to="/" replace />} />
