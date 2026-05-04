@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fa';
 import { HiOutlineArrowSmUp, HiOutlineArrowSmDown } from "react-icons/hi";
 import { MdOutlineFlip, MdOutlineRotateRight } from "react-icons/md";
+import { toast } from 'react-hot-toast';
 
 
 // ─── Fabric.js Loader ────────────────────────────────────────────────────────
@@ -34,6 +35,7 @@ const TOOLS = [
   { id: 'crop', label: 'Crop', icon: FaCrop },
   { id: 'layers', label: 'Layers', icon: FaLayerGroup },
   { id: 'transform', label: 'Modify', icon: MdOutlineRotateRight },
+  { id: 'assets', label: 'Assets', icon: FaPlus },
 ];
 
 
@@ -1044,6 +1046,45 @@ const ImageEditingPage = () => {
     setDone(true);
   }, []);
 
+  const handleUploadAsset = useCallback((e) => {
+    const file = e.target.files[0];
+    if (!file || !fabricRef.current || !window.fabric) return;
+    
+    saveHistory();
+    const fabric = window.fabric;
+    const fc = fabricRef.current;
+    
+    const reader = new FileReader();
+    reader.onload = (f) => {
+      const data = f.target.result;
+      fabric.Image.fromURL(data, (img) => {
+        const W = fc.width;
+        const H = fc.height;
+        
+        // Scale to a reasonable size (30% of canvas)
+        const scale = (W * 0.3) / img.width;
+        
+        img.set({
+          left: W / 2,
+          top: H / 2,
+          originX: 'center',
+          originY: 'center',
+          scaleX: scale,
+          scaleY: scale,
+          selectable: true,
+          data: { type: 'asset', id: `asset-${Date.now()}`, name: 'Uploaded Asset' }
+        });
+        
+        fc.add(img);
+        fc.setActiveObject(img);
+        fc.renderAll();
+        syncLayers();
+        toast.success("Asset added!");
+      }, { crossOrigin: 'anonymous' });
+    };
+    reader.readAsDataURL(file);
+  }, [saveHistory, syncLayers]);
+
   // ── Render ───────────────────────────────────────────────────────────────────
   // ── Render ───────────────────────────────────────────────────────────────────
 
@@ -1736,6 +1777,48 @@ const ImageEditingPage = () => {
                         <p style={{ fontSize: 12, fontWeight: 600 }}>No layers yet</p>
                       </div>
                     )}
+                  </motion.div>
+                )}
+
+                {activeTool === 'assets' && (
+                  <motion.div
+                    key="assets"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <PanelTitle>Assets & Graphics</PanelTitle>
+                    <SectionLabel>Upload Personal Assets</SectionLabel>
+                    <p style={{ fontSize: 12, color: THEME.textMuted, marginBottom: 16 }}>Add your logos, brand icons, or custom graphics to your design.</p>
+                    
+                    <div 
+                      onClick={() => document.getElementById('asset-upload-input').click()}
+                      style={{
+                        padding: '30px 20px', border: `2px dashed ${THEME.border}`,
+                        borderRadius: 20, display: 'flex', flexDirection: 'column',
+                        alignItems: 'center', gap: 12, cursor: 'pointer',
+                        background: 'rgba(255,255,255,0.02)', transition: 'all 0.2s'
+                      }}
+                      onMouseOver={e => { e.currentTarget.style.borderColor = THEME.primary; e.currentTarget.style.background = 'rgba(91,240,165,0.05)'; }}
+                      onMouseOut={e => { e.currentTarget.style.borderColor = THEME.border; e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; }}
+                    >
+                      <div style={{
+                        width: 48, height: 48, borderRadius: 14, background: `${THEME.primary}22`,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', color: THEME.primary
+                      }}>
+                        <FaCloudUploadAlt size={24} />
+                      </div>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>Click to Upload</span>
+                      <span style={{ fontSize: 11, color: THEME.textMuted }}>SVG, PNG, JPG supported</span>
+                      <input 
+                        id="asset-upload-input" 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleUploadAsset} 
+                        style={{ display: 'none' }} 
+                      />
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
