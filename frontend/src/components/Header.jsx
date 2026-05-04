@@ -117,7 +117,7 @@ function Header() {
     navigate('/login');
   };
 
-  const isFeaturesActive = ["/chat", "/editor", "/analytics"].includes(location.pathname);
+  const isFeaturesActive = ["/chat", "/editor", "/analytics", "/magic-edit"].includes(location.pathname);
 
   // Handle mobile features dropdown toggle
   const toggleMobileFeatures = () => {
@@ -189,6 +189,24 @@ function Header() {
                     onClick={() => setOpenFeatures(false)}
                   >
                     Ad Editing
+                  </Link>
+                  <Link 
+                    to="/magic-edit" 
+                    className="px-4 py-3 text-left transition font-medium cursor-pointer rounded-lg mx-2 transition-colors"
+                    style={{ 
+                      fontWeight: 500,
+                      backgroundColor: location.pathname === "/magic-edit" ? "#e5e7eb" : "transparent",
+                      color: "black"
+                    }}
+                    onMouseEnter={(e) => {
+                      if (location.pathname !== "/magic-edit") e.currentTarget.style.backgroundColor = "#f3f4f6";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (location.pathname !== "/magic-edit") e.currentTarget.style.backgroundColor = "transparent";
+                    }}
+                    onClick={() => setOpenFeatures(false)}
+                  >
+                    AI Magic Edit
                   </Link>
                   <Link 
                     to="/analytics" 
@@ -486,6 +504,17 @@ function Header() {
                         onClick={closeMobileMenu}
                       >
                         Ad Editing
+                      </Link>
+                      <Link 
+                        to="/magic-edit" 
+                        className="block w-full text-left py-2 px-3 rounded-lg transition-colors"
+                        style={{ 
+                          backgroundColor: location.pathname === "/magic-edit" ? "#e5e7eb" : "transparent",
+                          color: "black"
+                        }}
+                        onClick={closeMobileMenu}
+                      >
+                        AI Magic Edit
                       </Link>
                       <Link 
                         to="/analytics" 

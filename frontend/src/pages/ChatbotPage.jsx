@@ -18,6 +18,7 @@ import {
   FaEllipsisV,
   FaShareAlt,
   FaRobot,
+  FaMagic,
 } from "react-icons/fa";
 import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
@@ -725,6 +726,15 @@ function ChatbotPage() {
     });
   };
 
+  const handleMagicEdit = (imageData) => {
+    navigate("/magic-edit", {
+      state: {
+        image: imageData.url || imageData.imageUrl,
+        prompt: imageData.text || imageData.prompt || "",
+      },
+    });
+  };
+
   const canSend = inputText.trim() || uploadedImagePreview;
 
   return (
@@ -1226,9 +1236,20 @@ function ChatbotPage() {
                           <div className="rounded-lg overflow-hidden border transition-all group-hover:border-gray-500" style={{ borderColor }}>
                             <div className="relative">
                               <img src={ad.url} className="w-full h-auto object-contain bg-black/50" style={{ maxHeight: '500px' }} alt="Generated ad" />
-                              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <button className="p-2 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md text-white border border-white/30 transition-colors shadow-lg" title="Edit Image">
+                              <div className="absolute top-2 right-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); handleEditImage(ad); }}
+                                  className="p-2 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md text-white border border-white/30 transition-colors shadow-lg" 
+                                  title="Advanced Editor"
+                                >
                                   <FaEdit size={14} />
+                                </button>
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); handleMagicEdit(ad); }}
+                                  className="p-2 rounded-full bg-[#5bf0a5]/80 hover:bg-[#5bf0a5] backdrop-blur-md text-black border border-[#5bf0a5]/30 transition-colors shadow-lg" 
+                                  title="AI Magic Edit (Remove/Move Objects)"
+                                >
+                                  <FaMagic size={14} />
                                 </button>
                               </div>
                             </div>

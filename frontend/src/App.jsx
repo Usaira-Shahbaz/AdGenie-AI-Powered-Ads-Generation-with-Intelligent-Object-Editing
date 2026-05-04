@@ -18,6 +18,7 @@ import AnalyticsPage from "./pages/AnalyticsPage";
 import AboutPage from "./pages/AboutPage";
 import TermsPage from "./pages/TermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
+import MagicEditPage from "./pages/MagicEditPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./admin/AdminRoute";
 import AdminLayout from "./admin/AdminLayout";
@@ -106,6 +107,7 @@ function App() {
           } />
 
           <Route path="/editor"    element={<ProtectedRoute><ImageEditingPage /></ProtectedRoute>} />
+          <Route path="/magic-edit" element={<ProtectedRoute><MagicEditPage /></ProtectedRoute>} />
           <Route path="/add-model" element={<ProtectedRoute><AddModelPage /></ProtectedRoute>} />
 
           <Route path="/analytics" element={
