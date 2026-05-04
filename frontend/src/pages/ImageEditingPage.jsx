@@ -9,8 +9,14 @@ import {
 } from 'react-icons/fa';
 import { HiOutlineArrowSmUp, HiOutlineArrowSmDown } from "react-icons/hi";
 import { MdOutlineFlip, MdOutlineRotateRight } from "react-icons/md";
+import { TbRotate } from "react-icons/tb";
 import { toast } from 'react-hot-toast';
 
+
+// ─── Constants & Assets ──────────────────────────────────────────────────────
+const TB_ROTATE_SVG = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19.95 11a8 8 0 1 0 -.5 4m.5 5v-5h-5" /></svg>')}`;
+const rotateIconImg = new Image();
+rotateIconImg.src = TB_ROTATE_SVG;
 
 // ─── Fabric.js Loader ────────────────────────────────────────────────────────
 let fabricPromise = null;
@@ -255,6 +261,7 @@ const ImageEditingPage = () => {
 
   // Workspace state
   const [isSidebarVisible, setIsSidebarVisible] = useState(true);
+  const [zoomLevel, setZoomLevel] = useState(100);
 
   const [cropAspect, setCropAspect] = useState('free');
 
@@ -390,13 +397,103 @@ const ImageEditingPage = () => {
       });
       fabricRef.current = fc;
 
+      try {
+        // ── Canva-Style Professional Selection Handles ───────────────────────────
+        fabric.Object.prototype.set({
+          transparentCorners: false,
+          cornerColor: '#ffffff',
+          cornerStrokeColor: '#5bf0a5',
+          borderColor: '#5bf0a5',
+          cornerSize: 12,
+          cornerStyle: 'circle',
+          borderDashArray: null, // Solid line like Canva
+          borderScaleFactor: 2.5,
+          padding: 0, // Sit tight on the edge like Canva
+          rotatingPointOffset: 30,
+          selectionBackgroundColor: 'transparent',
+        });
+
+        // Move rotation handle to the bottom (Canva style)
+        fabric.Object.prototype.controls.mtr = new fabric.Control({
+          x: 0,
+          y: 0.5,
+          offsetY: 30,
+          sizeX: 24,
+          sizeY: 24,
+          actionHandler: fabric.controlsUtils.rotationWithSnapping,
+          cursorStyleHandler: fabric.controlsUtils.rotationCursorStyleHandler,
+          actionName: 'rotate',
+          render: (ctx, left, top, styleOverride, fabricObject) => {
+            const size = 24;
+            ctx.save();
+            ctx.translate(left, top);
+            
+            // 1. White circle background
+            ctx.beginPath();
+            ctx.arc(0, 0, size / 2, 0, Math.PI * 2, false);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            
+            // 2. Mint Green border
+            ctx.strokeStyle = '#5bf0a5';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 3. Draw pre-loaded SVG icon (Sharp & Clean)
+            if (rotateIconImg.complete) {
+              ctx.drawImage(rotateIconImg, -size/4, -size/4, size/2, size/2);
+            }
+            
+            ctx.restore();
+          }
+        });
+      } catch (err) {
+        console.warn("Custom controls failed to initialize:", err);
+      }
+
 
       fc.on('selection:created', e => handleFabricSelection(e.selected?.[0]));
       fc.on('selection:updated', e => handleFabricSelection(e.selected?.[0]));
       fc.on('selection:cleared', () => { setSelectedLayerId(null); });
-      fc.on('object:modified', () => syncLayers());
-      fc.on('object:added', () => syncLayers());
-      fc.on('object:removed', () => syncLayers());
+
+      // ── Mouse Wheel Zoom (Canva Style) ────────────────────────────────────────
+      fc.on('mouse:wheel', (opt) => {
+        const delta = opt.e.deltaY;
+        let zoom = fc.getZoom();
+        zoom *= 0.999 ** delta;
+        if (zoom > 20) zoom = 20;
+        if (zoom < 0.01) zoom = 0.01;
+        fc.zoomToPoint({ x: opt.e.offsetX, y: opt.e.offsetY }, zoom);
+        setZoomLevel(Math.round(zoom * 100));
+        opt.e.preventDefault();
+        opt.e.stopPropagation();
+      });
+
+      // ── Panning (Alt + Drag) ──────────────────────────────────────────────────
+      fc.on('mouse:down', (opt) => {
+        if (opt.e.altKey === true) {
+          fc.isDragging = true;
+          fc.selection = false;
+          fc.lastPosX = opt.e.clientX;
+          fc.lastPosY = opt.e.clientY;
+        }
+      });
+      fc.on('mouse:move', (opt) => {
+        if (fc.isDragging) {
+          const e = opt.e;
+          const vpt = fc.viewportTransform;
+          vpt[4] += e.clientX - fc.lastPosX;
+          vpt[5] += e.clientY - fc.lastPosY;
+          fc.requestRenderAll();
+          fc.lastPosX = e.clientX;
+          fc.lastPosY = e.clientY;
+        }
+      });
+      fc.on('mouse:up', () => {
+        fc.setViewportTransform(fc.viewportTransform);
+        fc.isDragging = false;
+        fc.selection = true;
+      });
 
       setIsReady(true);
       syncLayers();
@@ -1131,6 +1228,27 @@ const ImageEditingPage = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.03)', padding: 4, borderRadius: 12, border: `1px solid ${THEME.border}`, marginRight: 10 }}>
+            <div style={{ padding: '0 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, color: THEME.primary, width: 35 }}>{zoomLevel}%</span>
+              <motion.button 
+                whileHover={{ background: 'rgba(255,255,255,0.08)' }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => {
+                  if (!fabricRef.current) return;
+                  fabricRef.current.setZoom(1);
+                  fabricRef.current.setViewportTransform([1, 0, 0, 1, 0, 0]);
+                  setZoomLevel(100);
+                  if (mainImageRef.current) {
+                    mainImageRef.current.set({ left: fabricRef.current.width / 2, top: fabricRef.current.height / 2 });
+                    fabricRef.current.renderAll();
+                  }
+                }}
+                style={{ background: 'none', border: 'none', color: THEME.textMuted, cursor: 'pointer', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}
+              >Reset</motion.button>
+            </div>
+          </div>
+
           <div style={{ display: 'flex', background: 'rgba(255,255,255,0.03)', padding: 4, borderRadius: 12, border: `1px solid ${THEME.border}` }}>
             <motion.button 
               whileHover={{ background: 'rgba(255,255,255,0.08)' }}
@@ -1693,6 +1811,47 @@ const ImageEditingPage = () => {
                     transition={{ duration: 0.2 }}
                   >
                     <PanelTitle>Spatial Modify</PanelTitle>
+                    
+                    <SectionLabel>Reflections & Orientation</SectionLabel>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+                      <motion.button
+                        whileHover={{ scale: 1.05, background: 'rgba(91,240,165,0.1)', borderColor: THEME.primary }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => updateTransforms({ flipH: !transforms.flipH })}
+                        style={{
+                          height: 50, borderRadius: 16, border: '1px solid',
+                          borderColor: transforms.flipH ? THEME.primary : THEME.border,
+                          background: transforms.flipH ? `${THEME.primary}15` : THEME.surface,
+                          color: transforms.flipH ? THEME.primary : '#fff',
+                          fontSize: 12, fontWeight: 800, cursor: 'pointer',
+                          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+                          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+                        }}
+                      >
+                        <MdOutlineFlip size={18} />
+                        <span>Flip H</span>
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.05, background: 'rgba(91,240,165,0.1)', borderColor: THEME.primary }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => updateTransforms({ flipV: !transforms.flipV })}
+                        style={{
+                          height: 50, borderRadius: 16, border: '1px solid',
+                          borderColor: transforms.flipV ? THEME.primary : THEME.border,
+                          background: transforms.flipV ? `${THEME.primary}15` : THEME.surface,
+                          color: transforms.flipV ? THEME.primary : '#fff',
+                          fontSize: 12, fontWeight: 800, cursor: 'pointer',
+                          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+                          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+                        }}
+                      >
+                        <MdOutlineFlip size={18} style={{ transform: 'rotate(90deg)' }} />
+                        <span>Flip V</span>
+                      </motion.button>
+                    </div>
+
+                    <Divider />
+                    
                     <Slider label="Rotation Degree" value={transforms.rotation} min={0} max={360}
                       onChange={v => updateTransforms({ rotation: v })} unit="°" />
 
