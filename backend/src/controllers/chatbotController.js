@@ -4,7 +4,7 @@ const CustomModel = require('../models/customModel');
 
 exports.chat = async (req, res, next) => {
   try {
-    const { message, sessionId, modelId } = req.body;
+    const { message, sessionId, modelId, adData, image } = req.body;
     const userId = req.userId; 
 
     if (!message) {
@@ -44,7 +44,15 @@ exports.chat = async (req, res, next) => {
     // 5. Fetch custom model if modelId is provided (for image gen)
     let customModelConfig = null;
     if (modelId && modelId !== 'default') {
-        customModelConfig = await CustomModel.findOne({ _id: modelId, userId: userId || null });
+        if (modelId === 'glm-image') {
+            customModelConfig = { id: 'glm-image', name: 'GLM-Image', provider: 'glm' };
+        } else {
+            try {
+                customModelConfig = await CustomModel.findOne({ _id: modelId, userId: userId || null });
+            } catch (e) {
+                console.error("Invalid modelId or model not found:", modelId);
+            }
+        }
     }
 
     // 6. Set up streaming headers
@@ -52,7 +60,7 @@ exports.chat = async (req, res, next) => {
     res.setHeader('Transfer-Encoding', 'chunked');
 
     // 7. Call Groq Streaming Service
-    const stream = groqService.handleChatStream(history, message, userId, chat._id, customModelConfig);
+    const stream = groqService.handleChatStream(history, message, userId, chat._id, customModelConfig, adData, image);
     let finalBotResponse = null;
 
     for await (const chunk of stream) {
@@ -205,3 +213,59 @@ exports.getPublicChat = async (req, res, next) => {
         next(error);
     }
 }
+
+exports.deleteMessage = async (req, res, next) => {
+    try {
+        const { sessionId, messageId } = req.params;
+        const userId = req.userId;
+
+        const mongoose = require('mongoose');
+        let query = { userId: userId || null };
+        if (mongoose.Types.ObjectId.isValid(sessionId)) {
+            query.$or = [{ sessionId: sessionId }, { _id: sessionId }];
+        } else {
+            query.sessionId = sessionId;
+        }
+
+        const chat = await Chat.findOne(query);
+
+        if (!chat) {
+            return res.status(404).json({ success: false, message: "Chat session not found" });
+        }
+
+        // Find index of message to delete
+        const messageIndex = chat.messages.findIndex(m => m._id && m._id.toString() === messageId);
+        
+        if (messageIndex === -1) {
+            return res.status(404).json({ success: false, message: "Message not found" });
+        }
+
+        const messageToDelete = chat.messages[messageIndex];
+        
+        let messagesToDelete = [messageId];
+        
+        if (messageToDelete.role === 'user') {
+            // Delete following assistant message
+            if (chat.messages[messageIndex + 1]?.role === 'assistant') {
+                messagesToDelete.push(chat.messages[messageIndex + 1]._id.toString());
+            }
+        } else if (messageToDelete.role === 'assistant') {
+            // Delete previous user message
+            if (chat.messages[messageIndex - 1]?.role === 'user') {
+                messagesToDelete.push(chat.messages[messageIndex - 1]._id.toString());
+            }
+        }
+
+        // Filter out the messages
+        chat.messages = chat.messages.filter(m => {
+            if (!m._id) return true;
+            return !messagesToDelete.includes(m._id.toString());
+        });
+        
+        await chat.save();
+
+        res.status(200).json({ success: true, message: "Message(s) deleted successfully", deletedIds: messagesToDelete });
+    } catch (error) {
+        next(error);
+    }
+};

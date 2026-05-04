@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FaArrowRight, FaEye, FaEyeSlash, FaEnvelope, FaLock } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";import { login } from "../services/api";
+import { toast } from "react-hot-toast";
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ function LoginPage() {
     try {
       // Validate inputs
       if (!formData.email || !formData.password) {
-        setError("Please fill in all fields");
+        toast.error("Please fill in all fields");
         setLoading(false);
         return;
       }
@@ -45,8 +46,10 @@ function LoginPage() {
       localStorage.setItem('user', JSON.stringify(response.data.user));
 
       // Redirect to dashboard or home
+      toast.success("Welcome back!");
       navigate('/');
     } catch (err) {
+      toast.error(err.message || "Login failed. Please try again.");
       setError(err.message || "Login failed. Please try again.");
     } finally {
       setLoading(false);

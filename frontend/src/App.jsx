@@ -31,6 +31,7 @@ import AdminBlogForm from "./admin/pages/AdminBlogForm";
 import AdminReviews from "./admin/pages/AdminReviews";
 import BlogDetailPage from "./pages/BlogDetailPage";
 import { getAuthState } from "./components/ProtectedRoute";
+import { Toaster } from "react-hot-toast";
 
 // Redirect already-logged-in users away from login/signup
 function GuestRoute({ children }) {
@@ -53,6 +54,24 @@ function WithHeader({ children, pt = "pt-24" }) {
 function App() {
   return (
     <Router>
+      <Toaster 
+        position="top-right"
+        toastOptions={{
+          style: {
+            background: '#111',
+            color: '#fff',
+            border: '1px solid #222',
+            fontSize: '14px',
+            borderRadius: '12px',
+          },
+          success: {
+            iconTheme: {
+              primary: '#5bf0a5',
+              secondary: '#000',
+            },
+          },
+        }}
+      />
       <div className="App">
         <Routes>
           {/* ── Public-only (redirect if logged in) ── */}

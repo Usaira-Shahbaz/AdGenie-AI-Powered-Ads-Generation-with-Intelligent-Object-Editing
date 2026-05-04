@@ -1,6 +1,7 @@
 const axios = require('axios');
 const { Groq } = require('groq-sdk');
 const hpcService = require('./hpcService');
+const glmService = require('./glmService');
 const fileStorage = require('../utils/fileStorage');
 const Image = require('../models/imageModel');
 
@@ -34,11 +35,48 @@ const generateAdTool = {
  * @param {string} userId (optional) Database userId
  * @param {string} chatId (optional) Database chatId
  * @param {Object} customModelConfig (optional) Custom image model configuration
+ * @param {Object} adData (optional) Structured ad data for GLM Ad Builder
+ * @param {string} image (optional) Base64/DataURL image for I2I
  * @yields {Object} Chunks of text or the final result with an image
  */
-exports.handleChatStream = async function* (history, newMessage, userId, chatId, customModelConfig) {
-    console.log(`[Stream] Starting stream for user: ${userId}, chat: ${chatId}`);
+exports.handleChatStream = async function* (history, newMessage, userId, chatId, customModelConfig, adData, image) {
+    console.log(`[Stream] Starting stream for user: ${userId}, chat: ${chatId}, hasImage: ${!!image}`);
     try {
+        // --- AD BUILDER DIRECT BYPASS ---
+        if (adData) {
+            yield { type: 'status', content: 'Building ad image with GLM...' };
+            try {
+                const hpcResult = await glmService.predictAd(adData);
+                const imageBase64 = hpcResult.image_base64;
+                const localImageUrl = fileStorage.saveBase64Image(imageBase64);
+
+                const newImage = new Image({
+                    userId: userId || null,
+                    chatId: chatId || null,
+                    prompt: adData.headline + (adData.scene ? ` - ${adData.scene}` : ""),
+                    imageUrl: localImageUrl,
+                    genTime: hpcResult.image_generation_seconds || 0,
+                    modelTime: hpcResult.model_loaded_in_seconds || 0
+                });
+                await newImage.save();
+
+                const confirmationText = "\n\nI've built the advertisement for you using the structured data.";
+                yield { type: 'text_chunk', content: confirmationText };
+                yield { 
+                    type: 'final_result', 
+                    resultType: 'image', 
+                    text: confirmationText, 
+                    generatedImage: newImage 
+                };
+                return;
+            } catch (adErr) {
+                console.error("Ad Builder Error:", adErr);
+                yield { type: 'text_chunk', content: `\n\n**Error**: I couldn't generate the ad. ${adErr.message}` };
+                yield { type: 'final_result', resultType: 'text', text: "(Ad generation failed)" };
+                return;
+            }
+        }
+
         const systemPrompt = {
             role: "system",
             content: "You are AdGenie, a creative and versatile AI assistant. You have access to ONLY ONE tool: 'generate_ad_image'. DO NOT attempt to call any other functions or tools (like 'print', 'search', etc.). While your specialty is brainstorming advertisement ideas and generating visual ads, you are also happy to help with general questions, code snippets, or miscellaneous tasks using standard text responses. Be helpful, professional, and creative. Always use markdown for formatting. If you call 'generate_ad_image', do not provide a long description of the image afterwards, as the system will show it."
@@ -47,16 +85,42 @@ exports.handleChatStream = async function* (history, newMessage, userId, chatId,
         const messages = [
             systemPrompt,
             ...history.map(msg => ({ role: msg.role, content: msg.content })),
-            { role: "user", content: newMessage }
+            { 
+                role: "user", 
+                content: image 
+                    ? `(Note: User has uploaded an image for reference. You can use 'generate_ad_image' to modify it or create something based on it.) ${newMessage}` 
+                    : newMessage 
+            }
         ];
 
         let stream;
+        // 1. Initial call with streaming and tools
+        const isGLM = customModelConfig && (customModelConfig.provider === 'glm' || customModelConfig.name?.toLowerCase().includes('glm'));
+        
+        const dynamicTool = {
+            ...generateAdTool,
+            function: {
+                ...generateAdTool.function,
+                parameters: {
+                    ...generateAdTool.function.parameters,
+                    properties: {
+                        ...generateAdTool.function.parameters.properties,
+                        prompt: {
+                            ...generateAdTool.function.parameters.properties.prompt,
+                            description: isGLM 
+                                ? "The concise prompt to use for generating the ad image. Keep it short and direct as the model performs best with brief descriptions."
+                                : "The detailed prompt to use for generating the ad image. Please try to expand the user's idea into a highly detailed and descriptive image generation prompt."
+                        }
+                    }
+                }
+            }
+        };
+
         try {
-            // 1. Initial call with streaming and tools
             stream = await groq.chat.completions.create({
                 model: "llama-3.1-8b-instant",
                 messages: messages,
-                tools: [generateAdTool],
+                tools: [dynamicTool],
                 tool_choice: "auto",
                 stream: true,
                 temperature: 0.7
@@ -277,6 +341,35 @@ exports.handleChatStream = async function* (history, newMessage, userId, chatId,
                         } else {
                             throw new Error(`Gemini Error: ${JSON.stringify(response.data)}`);
                         }
+                    } else if (customModelConfig && customModelConfig.provider === 'glm') {
+                        // Handle GLM Image (Cloud API)
+                        if (image) {
+                            // Image-to-Image
+                            // Remove data:image/xxx;base64, prefix if present
+                            const base64Image = image.includes('base64,') ? image.split('base64,')[1] : image;
+                            hpcResult = await glmService.predictI2I({
+                                prompt: generatedPrompt,
+                                image_base64: base64Image,
+                                width: 960,
+                                height: 1280,
+                                num_inference_steps: 30,
+                                guidance_scale: 1.5
+                            });
+                        } else {
+                            // Text-to-Image
+                            hpcResult = await glmService.predict({
+                                prompt: generatedPrompt,
+                                width: 960,
+                                height: 1280,
+                                num_inference_steps: 30,
+                                guidance_scale: 1.5
+                            });
+                        }
+                        
+                        console.log(`[GLM] API call successful. Image size: ${hpcResult.image_base64?.length || 0}`);
+                        imageBase64 = hpcResult.image_base64;
+                        genTime = hpcResult.image_generation_seconds || 0;
+                        modelTime = hpcResult.model_loaded_in_seconds || 0;
                     } else {
                         // Default HPC Service
                         hpcResult = await hpcService.generateImage(generatedPrompt);

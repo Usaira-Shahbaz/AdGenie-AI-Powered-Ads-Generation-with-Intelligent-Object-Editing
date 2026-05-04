@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FaArrowRight, FaEye, FaEyeSlash, FaEnvelope, FaLock, FaUser } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";import { signup } from "../services/api";
+import { toast } from "react-hot-toast";
 
 function SignupPage() {
   const navigate = useNavigate();
@@ -34,22 +35,22 @@ function SignupPage() {
 
     // Validation checks
     if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
-      setError("Please fill in all fields");
+      toast.error("Please fill in all fields");
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords don't match!");
+      toast.error("Passwords don't match!");
       return;
     }
 
     if (!formData.agreeTerms) {
-      setError("Please agree to the terms and conditions");
+      toast.error("Please agree to the terms and conditions");
       return;
     }
 
     if (formData.password.length < 6) {
-      setError("Password must be at least 6 characters");
+      toast.error("Password must be at least 6 characters");
       return;
     }
 
@@ -64,8 +65,10 @@ function SignupPage() {
       localStorage.setItem('user', JSON.stringify(response.data.user));
 
       // Redirect to dashboard or home
+      toast.success("Account created successfully! Welcome to AdGenie.");
       navigate('/');
     } catch (err) {
+      toast.error(err.message || "Signup failed. Please try again.");
       setError(err.message || "Signup failed. Please try again.");
     } finally {
       setLoading(false);

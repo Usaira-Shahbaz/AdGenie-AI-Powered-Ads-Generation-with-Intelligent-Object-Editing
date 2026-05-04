@@ -26,7 +26,7 @@ const messageSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     }
-}, { _id: false });
+}, { _id: true });
 
 const chatSchema = new mongoose.Schema({
     userId: {

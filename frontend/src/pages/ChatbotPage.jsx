@@ -17,6 +17,7 @@ import {
   FaChevronRight,
   FaEllipsisV,
   FaShareAlt,
+  FaRobot,
 } from "react-icons/fa";
 import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
@@ -25,6 +26,7 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { Copy, Check } from "lucide-react";
 import { LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
+import { toast } from "react-hot-toast";
 
 function ChatbotPage() {
   const navigate = useNavigate();
@@ -68,11 +70,34 @@ function ChatbotPage() {
   });
   
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showDeleteModelModal, setShowDeleteModelModal] = useState(false);
+  const [modelToDelete, setModelToDelete] = useState(null);
+  const [showDeleteMsgModal, setShowDeleteMsgModal] = useState(false);
+  const [showReEditModal, setShowReEditModal] = useState(false);
+  const [msgIdToDelete, setMsgIdToDelete] = useState(null);
+  const [textToReEdit, setTextToReEdit] = useState("");
   const [showShareModal, setShowShareModal] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [shareLink, setShareLink] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [copiedId, setCopiedId] = useState(null);
+
+  // --- AD BUILDER STATE ---
+  const [activeTab, setActiveTab] = useState("chat"); // "chat" or "adBuilder"
+  const [adScene, setAdScene] = useState("modern university campus exterior with students, buildings, and green spaces");
+  const [adStyle, setAdStyle] = useState("professional poster, clean modern layout, vibrant colors, high fidelity");
+  const [adHeadline, setAdHeadline] = useState("Open House 2025");
+  const [adSubheadline, setAdSubheadline] = useState("Discover Your Future at Namal University");
+  const [adBodyLines, setAdBodyLines] = useState(["Date: 23rd May 2025", "Time: 9 AM – 4 PM", "Venue: Main Campus, Mianwali"]);
+  const [adCTA, setAdCTA] = useState("Register at namal.edu.pk");
+  const [adFooter, setAdFooter] = useState("Namal University | Excellence in Education");
+  const [adColors, setAdColors] = useState("navy blue, gold, white");
+  const [adAspect, setAdAspect] = useState("portrait");
+  const [adLayout, setAdLayout] = useState("bold headline top-center, campus image right half");
+  const [adSteps, setAdSteps] = useState(30);
+  const [adSeed, setAdSeed] = useState("");
+  const [bodyInput, setBodyInput] = useState("");
 
   /* ------------------ REFS ------------------ */
   const fileInputRef = useRef(null);
@@ -86,8 +111,6 @@ function ChatbotPage() {
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
-
-  const [copiedId, setCopiedId] = useState(null);
 
   const MarkdownComponents = {
     p: ({ children }) => <div className="markdown-paragraph">{children}</div>,
@@ -167,7 +190,7 @@ function ChatbotPage() {
   };
 
   const handleAuthError = () => {
-    alert("Your session has expired. Please login again.");
+    toast.error("Your session has expired. Please login again.");
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/login');
@@ -181,10 +204,13 @@ function ChatbotPage() {
         const data = await response.json();
         
         if (data.success) {
+            toast.success("Session deleted");
             if (sid === sessionId) {
                 startNewChat();
             }
             fetchSessions();
+        } else {
+            toast.error(data.message || "Failed to delete session");
         }
     } catch (error) {
         console.error("Failed to delete session", error);
@@ -278,21 +304,22 @@ function ChatbotPage() {
                 if (data.title) setCurrentSessionTitle(data.title);
 
                 // Map DB messages to UI format
-                const formattedMessages = data.messages.map((msg, index) => {
+                const formattedMessages = data.messages.map((msg) => {
+                    const msgId = msg._id || Math.random().toString(36).substr(2, 9);
                     if (msg.role === 'user') {
-                        return { id: index, isUser: true, type: 'text', text: msg.content };
+                        return { id: msgId, isUser: true, type: msg.imageUrl ? 'image_text' : 'text', text: msg.content, imageUrl: msg.imageUrl ? `http://localhost:5000${msg.imageUrl}` : null };
                     } else {
                         if (msg.type === 'text') {
-                            return { id: index, isUser: false, type: 'text', text: msg.content };
+                            return { id: msgId, isUser: false, type: 'text', text: msg.content };
                         } else if (msg.type === 'image') {
                            return {
-                               id: index,
+                               id: msgId,
                                isUser: false,
                                type: 'ads_generated',
                                text: msg.content,
                                generatedAds: [
                                    {
-                                       id: `${index}-img`,
+                                       id: `${msgId}-img`,
                                        url: `http://localhost:5000${msg.imageUrl}`,
                                        prompt: msg.content,
                                        platform: 'AdGenie',
@@ -340,7 +367,11 @@ function ChatbotPage() {
 
         const data = await response.json();
         if (data.success) {
-          setAvailableModels([{ id: "default", name: "AdGenie" }, ...data.models]);
+          setAvailableModels([
+            { id: "default", name: "AdGenie" }, 
+            { id: "glm-image", name: "GLM-Image", provider: "glm" },
+            ...data.models
+          ]);
         }
       } catch (error) {
         console.error("Failed to fetch models", error);
@@ -367,15 +398,28 @@ function ChatbotPage() {
       textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + "px";
     }
   }, [inputText]);
+  
+  useEffect(() => {
+    // Clear uploaded image if switching to a model that doesn't support I2I
+    if (uploadedImagePreview && !(selectedModel.id === 'glm-image' || selectedModel.provider === 'glm')) {
+        setUploadedImage(null);
+        setUploadedImagePreview(null);
+    }
+  }, [selectedModel]);
 
   /* ------------------ DELETE MODEL ------------------ */
   const handleDeleteModel = async (modelId, e) => {
     e.stopPropagation();
+    if (modelId === "default" || modelId === "glm-image") return; 
     
-    if (modelId === "default") return; 
-    
-    if (!window.confirm("Are you sure you want to delete this model configuration?")) return;
+    setModelToDelete(modelId);
+    setShowDeleteModelModal(true);
+  };
 
+  const confirmDeleteModel = async () => {
+    if (!modelToDelete) return;
+    const modelId = modelToDelete;
+    
     try {
         const response = await authFetch(`http://localhost:5000/api/models/${modelId}`, {
             method: 'DELETE',
@@ -387,13 +431,116 @@ function ChatbotPage() {
             if (selectedModel.id === modelId) {
                 setSelectedModel({ id: "default", name: "AdGenie" });
             }
+            toast.success("Model deleted successfully");
         } else {
-            alert(data.message || "Failed to delete model");
+            toast.error(data.message || "Failed to delete model");
         }
     } catch (error) {
         console.error("Failed to delete model", error);
-        alert("An error occurred while deleting the model.");
+        toast.error("An error occurred while deleting the model.");
+    } finally {
+        setShowDeleteModelModal(false);
+        setModelToDelete(null);
     }
+  };
+
+  /* ------------------ COPY MESSAGE ------------------ */
+  const handleCopyMessage = (id, text) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  /* ------------------ DELETE MESSAGE ------------------ */
+  const handleDeleteMessage = (messageId) => {
+    setMsgIdToDelete(messageId);
+    setShowDeleteMsgModal(true);
+  };
+
+
+  /* ------------------ RE-EDIT MESSAGE ------------------ */
+  const handleReEditMessage = (messageId, text, isUserMsg) => {
+    setMsgIdToDelete(messageId);
+    
+    // If it's an assistant message, we need to find the user prompt text before it
+    if (!isUserMsg) {
+        const msgIndex = messages.findIndex(m => m.id === messageId);
+        if (msgIndex > 0 && messages[msgIndex - 1].isUser) {
+            setTextToReEdit(messages[msgIndex - 1].text);
+        } else {
+            setTextToReEdit(text); // Fallback
+        }
+    } else {
+        setTextToReEdit(text);
+    }
+    
+    setShowReEditModal(true);
+  };
+
+  const confirmReEditMessage = async () => {
+    if (!msgIdToDelete) return;
+    const messageId = msgIdToDelete;
+    const text = textToReEdit;
+
+    // Delete the message pair first
+    await confirmDeleteMessageInternal(messageId);
+    
+    // Put text back into input
+    setInputText(text);
+    // Switch to chat tab if in ad builder
+    setActiveTab("chat");
+    // Focus textarea
+    setTimeout(() => {
+        if (textareaRef.current) {
+            textareaRef.current.focus();
+            textareaRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, 100);
+
+    setShowReEditModal(false);
+    setMsgIdToDelete(null);
+    setTextToReEdit("");
+  };
+
+  const confirmDeleteMessageInternal = async (messageId) => {
+    try {
+        const response = await authFetch(`http://localhost:5000/api/chatbot/session/${sessionId}/message/${messageId}`, {
+            method: 'DELETE',
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+            setMessages(prev => prev.filter(m => !data.deletedIds.includes(m.id.toString()) && !data.deletedIds.includes(m.id)));
+        } else {
+            setMessages(prev => {
+                const index = prev.findIndex(m => m.id === messageId);
+                if (index === -1) return prev;
+                let toDelete = [messageId];
+                if (prev[index].isUser && prev[index+1] && !prev[index+1].isUser) {
+                    toDelete.push(prev[index+1].id);
+                }
+                return prev.filter(m => !toDelete.includes(m.id));
+            });
+        }
+    } catch (error) {
+        console.error("Failed to delete message", error);
+        setMessages(prev => {
+            const index = prev.findIndex(m => m.id === messageId);
+            if (index === -1) return prev;
+            let toDelete = [messageId];
+            if (prev[index].isUser && prev[index+1] && !prev[index+1].isUser) {
+                toDelete.push(prev[index+1].id);
+            }
+            return prev.filter(m => !toDelete.includes(m.id));
+        });
+    }
+  };
+
+  const confirmDeleteMessage = async () => {
+    if (!msgIdToDelete) return;
+    await confirmDeleteMessageInternal(msgIdToDelete);
+    setShowDeleteMsgModal(false);
+    setMsgIdToDelete(null);
   };
 
   /* ------------------ IMAGE UPLOAD ------------------ */
@@ -411,9 +558,27 @@ function ChatbotPage() {
 
   /* ------------------ SEND MESSAGE ------------------ */
   const handleSendMessage = async () => {
-    if (!inputText.trim() && !uploadedImagePreview) return;
+    if (activeTab === "chat" && !inputText.trim() && !uploadedImagePreview) return;
+    if (activeTab === "adBuilder" && !adHeadline.trim()) {
+        toast.error("Please enter a headline for the ad.");
+        return;
+    }
 
-    const currentPrompt = inputText;
+    const isAdBuilder = activeTab === "adBuilder";
+    let currentPrompt = inputText;
+
+    if (isAdBuilder) {
+        currentPrompt = `🎨 **Professional Ad Build Request**\n\n` +
+            `**Headline:** ${adHeadline}\n` +
+            (adSubheadline ? `**Subheadline:** ${adSubheadline}\n` : '') +
+            `**Scene:** ${adScene}\n` +
+            `**Style:** ${adStyle}\n` +
+            `**Platform/Aspect:** ${adAspect}\n` +
+            `**Call to Action:** ${adCTA || 'N/A'}`;
+        
+        setActiveTab("chat"); // Navigate back to chat to see the progress
+    }
+    
     const userMessage = {
       id: Date.now(),
       isUser: true,
@@ -422,11 +587,33 @@ function ChatbotPage() {
       imageUrl: uploadedImagePreview || null,
     };
 
+    const imageToSend = uploadedImagePreview; // Capture before clearing
+
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
-    setInputText("");
+    if (!isAdBuilder) setInputText("");
     setUploadedImage(null);
     setUploadedImagePreview(null);
+
+    // Prepare adData if in ad builder mode
+    let adData = null;
+    if (isAdBuilder) {
+        adData = {
+            scene: adScene,
+            style: adStyle,
+            aspect: adAspect,
+            headline: adHeadline,
+            subheadline: adSubheadline || null,
+            body_lines: [...adBodyLines],
+            cta: adCTA || null,
+            footer: adFooter || null,
+            color_palette: adColors || null,
+            layout_hint: adLayout || null,
+            num_inference_steps: parseInt(adSteps),
+            guidance_scale: 1.5,
+            seed: adSeed ? parseInt(adSeed) : undefined
+        };
+    }
 
     try {
         const response = await authFetch("http://localhost:5000/api/chatbot/chat", {
@@ -434,7 +621,9 @@ function ChatbotPage() {
             body: JSON.stringify({ 
                 message: currentPrompt,
                 sessionId: sessionId,
-                modelId: selectedModel.id
+                modelId: selectedModel.id,
+                adData: adData,
+                image: imageToSend
             })
         });
 
@@ -640,6 +829,25 @@ function ChatbotPage() {
               <span className="text-[10px] text-white/30">AdGenie 3.1</span>
             </div>
           </div>
+
+          {/* Tab Switcher */}
+          <div className="flex bg-[#111] rounded-lg p-1 border border-[#222]">
+            <button 
+              onClick={() => setActiveTab("chat")}
+              className={`px-4 py-1.5 rounded-md text-xs font-medium transition-all ${activeTab === "chat" ? 'bg-[#5bf0a5] text-black shadow-lg shadow-[#5bf0a5]/20' : 'text-white/50 hover:text-white'}`}
+            >
+              Chat
+            </button>
+            <button 
+              onClick={() => {
+                  setActiveTab("adBuilder");
+                  setSelectedModel({ id: "glm-image", name: "GLM-Image", provider: "glm" });
+              }}
+              className={`px-4 py-1.5 rounded-md text-xs font-medium transition-all ${activeTab === "adBuilder" ? 'bg-[#5bf0a5] text-black shadow-lg shadow-[#5bf0a5]/20' : 'text-white/50 hover:text-white'}`}
+            >
+              Ad Builder
+            </button>
+          </div>
         </header>
       {/* Add custom scrollbar styles */}
       <style>{`
@@ -777,7 +985,206 @@ function ChatbotPage() {
         }
       `}</style>
 
-        <div className="flex-1 flex flex-col w-full px-2 sm:px-3 md:px-4 py-2 sm:py-3 gap-2 sm:gap-3 overflow-hidden">
+        <div className="flex-1 flex flex-col w-full px-2 sm:px-3 md:px-4 py-2 sm:py-3 gap-2 sm:gap-3 overflow-hidden relative">
+        {/* Ad Builder Panel */}
+        {activeTab === "adBuilder" && (
+          <div className="absolute inset-0 z-20 flex flex-col bg-[#000] p-4 sm:p-8 overflow-y-auto messages-scroll-area">
+            <div className="mx-auto w-full space-y-8 pb-20">
+              <div className="flex items-center justify-end">
+                <button 
+                  onClick={() => setActiveTab("chat")}
+                  className="p-2 hover:bg-white/5 rounded-lg text-white/40 hover:text-white transition-all flex items-center gap-2 text-xs"
+                >
+                  <FaTimes size={14} /> Close Builder
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Scene */}
+                <div className="space-y-2">
+                  <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Ad Type / Scene</label>
+                  <textarea 
+                    value={adScene}
+                    onChange={(e) => setAdScene(e.target.value)}
+                    placeholder="Describe the visual scene..."
+                    className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none min-h-[80px]"
+                  />
+                </div>
+
+                {/* Style */}
+                <div className="space-y-2">
+                  <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Visual Style</label>
+                  <textarea 
+                    value={adStyle}
+                    onChange={(e) => setAdStyle(e.target.value)}
+                    placeholder="e.g. professional poster, clean modern layout..."
+                    className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none min-h-[80px]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-[#5bf0a5]">
+                  <div className="h-px flex-1 bg-white/10"></div>
+                  <span className="text-[10px] uppercase tracking-widest font-bold">Text Elements</span>
+                  <div className="h-px flex-1 bg-white/10"></div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Headline <span className="text-red-400">*</span></label>
+                    <input 
+                      type="text"
+                      value={adHeadline}
+                      onChange={(e) => setAdHeadline(e.target.value)}
+                      className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Subheadline</label>
+                    <input 
+                      type="text"
+                      value={adSubheadline}
+                      onChange={(e) => setAdSubheadline(e.target.value)}
+                      className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Body Lines</label>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {adBodyLines.map((line, idx) => (
+                      <div key={idx} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#222] border border-[#333] text-xs">
+                        <span>{line}</span>
+                        <button onClick={() => setAdBodyLines(adBodyLines.filter((_, i) => i !== idx))} className="text-white/40 hover:text-red-400">
+                          <FaTimes size={10} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <input 
+                      type="text"
+                      value={bodyInput}
+                      onChange={(e) => setBodyInput(e.target.value)}
+                      onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (bodyInput.trim()) {
+                                  setAdBodyLines([...adBodyLines, bodyInput.trim()]);
+                                  setBodyInput("");
+                              }
+                          }
+                      }}
+                      placeholder="Add a line and press Enter..."
+                      className="flex-1 bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none"
+                    />
+                    <button 
+                      onClick={() => {
+                          if (bodyInput.trim()) {
+                              setAdBodyLines([...adBodyLines, bodyInput.trim()]);
+                              setBodyInput("");
+                          }
+                      }}
+                      className="px-4 py-2 rounded-xl bg-[#222] hover:bg-[#333] text-xs transition-all"
+                    >
+                      Add
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Call to Action</label>
+                    <input 
+                      type="text"
+                      value={adCTA}
+                      onChange={(e) => setAdCTA(e.target.value)}
+                      className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Footer</label>
+                    <input 
+                      type="text"
+                      value={adFooter}
+                      onChange={(e) => setAdFooter(e.target.value)}
+                      className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-[#5bf0a5]">
+                  <div className="h-px flex-1 bg-white/10"></div>
+                  <span className="text-[10px] uppercase tracking-widest font-bold">Configuration</span>
+                  <div className="h-px flex-1 bg-white/10"></div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Color Palette</label>
+                    <input 
+                      type="text"
+                      value={adColors}
+                      onChange={(e) => setAdColors(e.target.value)}
+                      placeholder="e.g. navy blue, gold, white"
+                      className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Aspect Ratio</label>
+                    <select 
+                      value={adAspect}
+                      onChange={(e) => setAdAspect(e.target.value)}
+                      className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none appearance-none"
+                    >
+                      <option value="portrait">Portrait (960×1280)</option>
+                      <option value="landscape">Landscape (1280×960)</option>
+                      <option value="square">Square (1024×1024)</option>
+                      <option value="wide">Wide (1536×864)</option>
+                      <option value="a4">A4 Flyer (864×1216)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Layout Hint</label>
+                  <input 
+                    type="text"
+                    value={adLayout}
+                    onChange={(e) => setAdLayout(e.target.value)}
+                    placeholder="e.g. bold headline top-center..."
+                    className="w-full bg-[#111] border border-[#222] rounded-xl p-3 text-sm focus:border-[#5bf0a5]/50 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-6">
+                <button 
+                  onClick={handleSendMessage}
+                  disabled={isLoading || !adHeadline}
+                  className="w-full py-4 rounded-xl bg-[#5bf0a5] text-black font-bold flex items-center justify-center gap-3 shadow-xl shadow-[#5bf0a5]/20 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <>
+                      <FaSpinner className="animate-spin" />
+                      Building Ad...
+                    </>
+                  ) : (
+                    <>
+                      <FaPaperPlane />
+                      Generate Professional Ad
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Chat Messages */}
         <div className="flex-1 flex flex-col rounded-xl md:rounded-2xl border overflow-hidden" style={{ backgroundColor: cardBg, borderColor }}>
           {/* Messages Area */}
@@ -838,6 +1245,33 @@ function ChatbotPage() {
                       ))}
                     </div>
                   )}
+                  
+                  {/* Message Actions */}
+                  <div className={`flex items-center gap-2 mt-2 pt-2 border-t border-black/5 ${m.isUser ? "justify-end" : "justify-start"}`}>
+                    <button 
+                      onClick={() => handleCopyMessage(m.id, m.text)}
+                      className={`p-1.5 rounded-lg transition-all flex items-center justify-center ${m.isUser ? "hover:bg-black/10 text-black/40" : "hover:bg-white/5 text-white/30 hover:text-white/60"}`}
+                      title={copiedId === m.id ? "Copied" : "Copy text"}
+                    >
+                      {copiedId === m.id ? <Check size={14} className={m.isUser ? "text-black" : "text-[#5bf0a5]"} /> : <Copy size={14} />}
+                    </button>
+                    
+                    <button 
+                        onClick={() => handleReEditMessage(m.id, m.text, m.isUser)}
+                        className={`p-1.5 rounded-lg transition-all flex items-center justify-center ${m.isUser ? "hover:bg-black/10 text-black/40" : "hover:bg-white/5 text-white/30 hover:text-white/60"}`}
+                        title="Re-edit and resend"
+                    >
+                        <FaEdit size={14} />
+                    </button>
+
+                    <button 
+                      onClick={() => handleDeleteMessage(m.id)}
+                      className={`p-1.5 rounded-lg transition-all flex items-center justify-center ${m.isUser ? "hover:bg-red-500/20 text-black/40 hover:text-red-700" : "hover:bg-red-500/10 text-white/30 hover:text-red-400"}`}
+                      title="Delete message"
+                    >
+                      <FaTrash size={12} />
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -880,16 +1314,20 @@ function ChatbotPage() {
             <div className={`flex gap-2 ${isMobile ? 'mobile-flex-col' : 'items-center'}`}>
               {/* Left side controls - Mobile becomes first row */}
               <div className={`flex gap-2 ${isMobile ? 'w-full justify-between mobile-mb-2' : ''}`}>
-                {/* Upload Button */}
-                <button
-                  onClick={() => fileInputRef.current.click()}
-                  className={`rounded-lg flex items-center justify-center hover:opacity-80 transition-opacity ${isMobile ? 'w-10 h-10' : 'w-10 h-10 sm:w-11 sm:h-11'}`}
-                  style={{ backgroundColor: "#222" }}
-                  title="Upload Image"
-                >
-                  <FaUpload size={isMobile ? 14 : 16} style={{ color: textPrimary }} />
-                </button>
-                <input type="file" hidden ref={fileInputRef} accept="image/*" onChange={handleFileUpload} />
+                {/* Upload Button - Only for GLM or models supporting I2I */}
+                {(selectedModel.id === 'glm-image' || selectedModel.provider === 'glm') && (
+                  <>
+                    <button
+                      onClick={() => fileInputRef.current.click()}
+                      className={`rounded-lg flex items-center justify-center hover:opacity-80 transition-opacity ${isMobile ? 'w-10 h-10' : 'w-10 h-10 sm:w-11 sm:h-11'}`}
+                      style={{ backgroundColor: "#222" }}
+                      title="Upload Image"
+                    >
+                      <FaUpload size={isMobile ? 14 : 16} style={{ color: textPrimary }} />
+                    </button>
+                    <input type="file" hidden ref={fileInputRef} accept="image/*" onChange={handleFileUpload} />
+                  </>
+                )}
 
                 {/* Model Selector - Responsive */}
                 <div className={`relative ${isMobile ? 'flex-1' : ''}`} ref={dropdownRef}>
@@ -1044,6 +1482,91 @@ function ChatbotPage() {
               </button>
               <button 
                 onClick={() => deleteSession(activeSessionId)}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 transition-all text-sm font-medium text-white shadow-lg shadow-red-500/20"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Re-Edit Confirmation Modal */}
+      {showReEditModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#111] border border-[#222] rounded-2xl w-full max-w-sm p-6 shadow-2xl overflow-hidden relative">
+            <div className="w-12 h-12 rounded-full bg-[#5bf0a5]/10 flex items-center justify-center mb-4">
+              <FaEdit className="text-[#5bf0a5]" size={20} />
+            </div>
+            <h3 className="text-lg font-bold mb-2">Re-edit Message?</h3>
+            <p className="text-sm text-white/50 mb-6">This will remove the current message and response, and put your text back into the input box for editing.</p>
+            <div className="flex gap-3">
+              <button 
+                onClick={() => {
+                    setShowReEditModal(false);
+                    setMsgIdToDelete(null);
+                    setTextToReEdit("");
+                }}
+                className="flex-1 px-4 py-2.5 rounded-xl border border-[#333] hover:bg-white/5 transition-all text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={confirmReEditMessage}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-[#5bf0a5] hover:bg-[#3dd989] transition-all text-sm font-medium text-black shadow-lg shadow-[#5bf0a5]/20"
+              >
+                Re-edit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Message Confirmation Modal */}
+      {showDeleteMsgModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#111] border border-[#222] rounded-2xl w-full max-w-sm p-6 shadow-2xl overflow-hidden relative">
+            <h3 className="text-lg font-bold mb-2">Delete Message?</h3>
+            <p className="text-sm text-white/50 mb-6">Are you sure you want to delete this message? If it's a user prompt, the response will also be removed.</p>
+            <div className="flex gap-3">
+              <button 
+                onClick={() => {
+                    setShowDeleteMsgModal(false);
+                    setMsgIdToDelete(null);
+                }}
+                className="flex-1 px-4 py-2.5 rounded-xl border border-[#333] hover:bg-white/5 transition-all text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={confirmDeleteMessage}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 transition-all text-sm font-medium text-white shadow-lg shadow-red-500/20"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Model Confirmation Modal */}
+      {showDeleteModelModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#111] border border-[#222] rounded-2xl w-full max-w-sm p-6 shadow-2xl overflow-hidden relative">
+            <h3 className="text-lg font-bold mb-2">Delete Model?</h3>
+            <p className="text-sm text-white/50 mb-6">Are you sure you want to remove this custom model configuration? This cannot be undone.</p>
+            <div className="flex gap-3">
+              <button 
+                onClick={() => {
+                    setShowDeleteModelModal(false);
+                    setModelToDelete(null);
+                }}
+                className="flex-1 px-4 py-2.5 rounded-xl border border-[#333] hover:bg-white/5 transition-all text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={confirmDeleteModel}
                 className="flex-1 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 transition-all text-sm font-medium text-white shadow-lg shadow-red-500/20"
               >
                 Delete

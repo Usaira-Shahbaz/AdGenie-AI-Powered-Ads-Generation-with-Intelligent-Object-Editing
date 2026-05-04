@@ -14,6 +14,7 @@ import {
 } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import { authFetch } from "../services/authFetch";
+import { toast } from "react-hot-toast";
 
 const STABILITY_MODELS = [
   { id: "ultra", name: "Stable Image Ultra", endpoint: "https://api.stability.ai/v2beta/stable-image/generate/ultra", description: "Highest quality images with great detail" },
@@ -64,6 +65,7 @@ function AddModelPage() {
   const providers = [
     { id: "openai", name: "OpenAI", description: "DALL-E 3, DALL-E 2", needsModelId: true, modelIdPlaceholder: "dall-e-3" },
     { id: "google", name: "Google Gemini", description: "Imagen 3 via Gemini API", needsModelId: true, modelIdPlaceholder: "imagen-3.0-generate-001" },
+    { id: "glm", name: "GLM-Image", description: "Cloud GLM Image Model", needsModelId: false, needsEndpoint: true, endpointOptional: true },
     { id: "stability", name: "Stability AI", description: "SDXL, SD3, Ultra, Core", needsModelId: false, needsStabilityModels: true },
     { id: "huggingface", name: "Hugging Face", description: "Full repository ID required", needsModelId: true, needsEndpoint: true, endpointOptional: true, modelIdPlaceholder: "runwayml/stable-diffusion-v1-5" },
     { id: "custom", name: "Other", description: "Any compatible API", needsModelId: true, needsEndpoint: true, modelIdPlaceholder: "model-name" },
@@ -72,7 +74,7 @@ function AddModelPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!modelName.trim() || !apiKey.trim()) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
@@ -96,14 +98,15 @@ function AddModelPage() {
 
       if (data.success) {
         setIsSubmitting(false);
+        toast.success("Model connected successfully!");
         navigate('/chat');
       } else {
-        alert(data.message || "Failed to add model");
+        toast.error(data.message || "Failed to add model");
         setIsSubmitting(false);
       }
     } catch (error) {
       console.error("Failed to add model:", error);
-      alert("An error occurred while connecting the model.");
+      toast.error("An error occurred while connecting the model.");
       setIsSubmitting(false);
     }
   };
