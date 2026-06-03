@@ -12,6 +12,15 @@ backend/.env
 .DS_Store
 stability api key.txt
 
+# langsam-backend
+langsam-backend/venv/
+langsam-backend/.venv/
+langsam-backend/venv.bak/
+langsam-backend/__pycache__/
+langsam-backend/*.pt
+langsam-backend/*.pth
+langsam-backend/temp_input.png
+langsam-backend/scratch/
+
 backend/uploads
-index.html
-antigravity-ui
+index.html

@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import { 
   FaUndo, FaRedo, FaDownload, FaCheck, FaTimes, FaFilter, FaSlidersH, 
-  FaCrop, FaLayerGroup, FaRedoAlt, FaTrash, FaPlus, 
+  FaCrop, FaLayerGroup, FaRedoAlt, FaTrash, FaPlus, FaObjectGroup, FaObjectUngroup,
   FaBold, FaItalic, FaAlignLeft, FaAlignCenter, FaAlignRight, FaImage, 
-  FaArrowsAlt, FaExpand, FaCloudUploadAlt, FaMagic
+  FaArrowsAlt, FaExpand, FaCloudUploadAlt, FaMagic, FaLock, FaUnlock, FaMinus
 } from 'react-icons/fa';
 import { HiOutlineArrowSmUp, HiOutlineArrowSmDown } from "react-icons/hi";
 import { MdOutlineFlip, MdOutlineRotateRight } from "react-icons/md";
@@ -368,9 +368,9 @@ const ImageEditingPage = () => {
   const updateCanvasSize = useCallback(() => {
     if (!canvasContainerRef.current) return;
     const container = canvasContainerRef.current;
-    // Use smaller margins (4px instead of 40px) to maximize space
-    const W = container.clientWidth - 4;
-    const H = container.clientHeight - 4;
+    // Use a fixed internal safety margin
+    const W = container.clientWidth - 40;
+    const H = container.clientHeight - 40;
     setCanvasSize({ w: Math.max(400, W), h: Math.max(300, H) });
   }, []);
 
@@ -384,8 +384,8 @@ const ImageEditingPage = () => {
       if (destroyed || !canvasElRef.current) return;
 
       const container = canvasContainerRef.current;
-      const W = container ? container.clientWidth - 4 : 900;
-      const H = container ? container.clientHeight - 4 : 600;
+      const W = container ? container.clientWidth - 40 : 900;
+      const H = container ? container.clientHeight - 40 : 600;
 
       const fc = new fabric.Canvas(canvasElRef.current, {
         width: W,
@@ -582,11 +582,59 @@ const ImageEditingPage = () => {
       name: o.data?.name || (o.type === 'i-text' || o.type === 'textbox' ? `Text: ${(o.text || '').substring(0, 15)}` : o.type === 'image' ? 'Image' : `Shape ${i + 1}`),
       type: o.type,
       visible: o.visible !== false,
-      locked: o.data?.locked || false,
+      locked: o.lockMovementX || false,
       object: o,
       index: i,
     })));
   }, []);
+
+  const toggleLayerLock = useCallback((obj) => {
+    if (!obj) return;
+    const isLocked = !obj.lockMovementX;
+    obj.set({
+      lockMovementX: isLocked,
+      lockMovementY: isLocked,
+      lockRotation: isLocked,
+      lockScalingX: isLocked,
+      lockScalingY: isLocked,
+      editable: !isLocked,
+      hasControls: !isLocked,
+      hoverCursor: isLocked ? 'not-allowed' : 'move',
+    });
+    if (!obj.data) obj.data = {};
+    obj.data.locked = isLocked;
+    fabricRef.current?.renderAll();
+    syncLayers();
+    toast(isLocked ? "Layer Locked" : "Layer Unlocked", { icon: isLocked ? '🔒' : '🔓' });
+  }, [syncLayers]);
+
+  const handleGroup = useCallback(() => {
+    const fc = fabricRef.current;
+    if (!fc) return;
+    const activeObject = fc.getActiveObject();
+    if (!activeObject || activeObject.type !== 'activeSelection') {
+      toast.error("Shift+Click multiple objects to group", { icon: '🤝' });
+      return;
+    }
+    activeObject.toGroup();
+    fc.renderAll();
+    syncLayers();
+    toast.success("Grouped!");
+  }, [syncLayers]);
+
+  const handleUngroup = useCallback(() => {
+    const fc = fabricRef.current;
+    if (!fc) return;
+    const activeObject = fc.getActiveObject();
+    if (!activeObject || activeObject.type !== 'group') {
+      toast.error("Select a group to ungroup");
+      return;
+    }
+    activeObject.toActiveSelection();
+    fc.renderAll();
+    syncLayers();
+    toast.success("Ungrouped!");
+  }, [syncLayers]);
 
   const handleFabricSelection = useCallback((obj) => {
     if (!obj) {
@@ -1228,9 +1276,39 @@ const ImageEditingPage = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.03)', padding: 4, borderRadius: 12, border: `1px solid ${THEME.border}`, marginRight: 10 }}>
-            <div style={{ padding: '0 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: THEME.primary, width: 35 }}>{zoomLevel}%</span>
+          {/* Zoom Controls */}
+          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.03)', padding: 4, borderRadius: 12, border: `1px solid ${THEME.border}` }}>
+            <div style={{ padding: '0 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <motion.button
+                whileHover={{ background: 'rgba(255,255,255,0.08)' }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => {
+                  if (!fabricRef.current) return;
+                  let zoom = fabricRef.current.getZoom() / 1.1;
+                  if (zoom < 0.01) zoom = 0.01;
+                  fabricRef.current.zoomToPoint({ x: fabricRef.current.width / 2, y: fabricRef.current.height / 2 }, zoom);
+                  setZoomLevel(Math.round(zoom * 100));
+                }}
+                style={{ background: 'none', border: 'none', color: THEME.textMuted, cursor: 'pointer', display: 'flex' }}
+              ><FaMinus size={10} /></motion.button>
+
+              <span style={{ fontSize: 11, fontWeight: 800, color: THEME.primary, width: 35, textAlign: 'center' }}>{zoomLevel}%</span>
+
+              <motion.button
+                whileHover={{ background: 'rgba(255,255,255,0.08)' }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => {
+                  if (!fabricRef.current) return;
+                  let zoom = fabricRef.current.getZoom() * 1.1;
+                  if (zoom > 20) zoom = 20;
+                  fabricRef.current.zoomToPoint({ x: fabricRef.current.width / 2, y: fabricRef.current.height / 2 }, zoom);
+                  setZoomLevel(Math.round(zoom * 100));
+                }}
+                style={{ background: 'none', border: 'none', color: THEME.textMuted, cursor: 'pointer', display: 'flex' }}
+              ><FaPlus size={10} /></motion.button>
+
+              <div style={{ width: 1, height: 16, background: THEME.border, margin: '0 4px' }} />
+
               <motion.button 
                 whileHover={{ background: 'rgba(255,255,255,0.08)' }}
                 whileTap={{ scale: 0.9 }}
@@ -1246,6 +1324,26 @@ const ImageEditingPage = () => {
                 }}
                 style={{ background: 'none', border: 'none', color: THEME.textMuted, cursor: 'pointer', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}
               >Reset</motion.button>
+            </div>
+          </div>
+
+          {/* Grouping Controls */}
+          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.03)', padding: 4, borderRadius: 12, border: `1px solid ${THEME.border}` }}>
+            <div style={{ padding: '0 8px', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <motion.button
+                whileHover={{ background: 'rgba(255,255,255,0.08)' }}
+                whileTap={{ scale: 0.9 }}
+                onClick={handleGroup}
+                style={{ width: 32, height: 32, borderRadius: 8, border: 'none', background: 'transparent', color: THEME.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                title="Group Selected (G)"
+              ><FaObjectGroup size={14} /></motion.button>
+              <motion.button
+                whileHover={{ background: 'rgba(255,255,255,0.08)' }}
+                whileTap={{ scale: 0.9 }}
+                onClick={handleUngroup}
+                style={{ width: 32, height: 32, borderRadius: 8, border: 'none', background: 'transparent', color: THEME.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                title="Ungroup (U)"
+              ><FaObjectUngroup size={14} /></motion.button>
             </div>
           </div>
 
@@ -1325,7 +1423,7 @@ const ImageEditingPage = () => {
 
 
       {/* ── MAIN AREA ────────────────────────────────────────────────────────── */}
-      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+      <div style={{ flex: 1, display: 'flex', minHeight: 0, gap: 0, overflow: 'hidden' }}>
 
         {/* Left sidebar: tool tabs */}
         <AnimatePresence>
@@ -1337,7 +1435,7 @@ const ImageEditingPage = () => {
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
 
           style={{
-            width: 72, background: THEME.panel, borderRight: `1px solid ${THEME.border}`,
+            width: 72, background: THEME.bg, borderRight: 'none',
             display: 'flex', flexDirection: 'column', alignItems: 'center',
             padding: '24px 0', gap: 12, flexShrink: 0,
           }}
@@ -1382,8 +1480,12 @@ const ImageEditingPage = () => {
           style={{
             flex: 1, position: 'relative', display: 'flex',
             alignItems: 'center', justifyContent: 'center',
-            background: 'radial-gradient(circle at 50% 50%, #1e1e2e 0%, #0a0b10 100%)',
+            background: THEME.bg,
             overflow: 'hidden',
+            margin: '20px 20px 20px 20px',
+            borderRadius: 32,
+            boxSizing: 'border-box',
+            border: 'none',
           }}
           onDrop={handleDrop}
           onDragOver={e => e.preventDefault()}
@@ -1524,10 +1626,11 @@ const ImageEditingPage = () => {
               exit={{ width: 0, opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
               style={{
-                width: 320, background: THEME.panel, borderLeft: `1px solid ${THEME.border}`,
+                width: 320, background: THEME.bg, border: `1px solid ${THEME.border}`,
                 display: 'flex', flexDirection: 'column', flexShrink: 0, overflow: 'hidden',
                 boxShadow: '-10px 0 30px rgba(0,0,0,0.3)',
-                borderRadius: '32px 0 0 32px', margin: '15px 0 15px 0',
+                borderRadius: '32px 0 0 32px', 
+                margin: '20px 20px 20px 0',
               }}
             >
               <div style={{ flex: 1, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: `${THEME.border} transparent` }}>
@@ -1911,6 +2014,14 @@ const ImageEditingPage = () => {
                             }}>{layer.name}</span>
 
                             <div style={{ display: 'flex', gap: 6 }}>
+                              <motion.button 
+                                whileTap={{ scale: 0.8 }}
+                                onClick={(e) => { e.stopPropagation(); toggleLayerLock(layer.object); }} 
+                                style={{ background: 'none', border: 'none', color: layer.locked ? THEME.primary : THEME.textMuted, cursor: 'pointer', padding: 6, display: 'flex' }}
+                                title={layer.locked ? "Unlock Layer" : "Lock Layer"}
+                              >
+                                {layer.locked ? <FaLock size={12} /> : <FaUnlock size={12} />}
+                              </motion.button>
                               <motion.button 
                                 whileTap={{ scale: 0.8 }}
                                 onClick={(e) => { e.stopPropagation(); toggleLayerVisibility(layer.object); }} 

@@ -34,7 +34,7 @@ const TEAM = [
   {
     name: "Usaira Shahbaz Zahid",
     role: "Co-Founder & Product Designer",
-    bio: `Usaira drives the product vision and user experience at AdGenie. She ensures
+    bio: `Usaira drives the product vision and user experience at AdGenie. He ensures
           every feature is intuitive, every flow is smooth, and every interaction feels
           intentional — bridging the gap between complex AI capabilities and real user needs.`,
     bio2: `From wireframes to final UI, Usaira's eye for design and deep understanding

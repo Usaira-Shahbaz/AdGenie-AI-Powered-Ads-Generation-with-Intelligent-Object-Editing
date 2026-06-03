@@ -1,6 +1,6 @@
 const axios = require('axios');
 
-const GLM_API_URL = process.env.GLM_API_URL || 'https://8000-01kq83ptv6r2e6acmaq7hptbnx.cloudspaces.litng.ai';
+const GLM_API_URL = process.env.GLM_API_URL || 'https://8000-01kpxf59bpah63dmn82tkqxpb4.cloudspaces.litng.ai';
 
 /**
  * Text-to-Image Prediction

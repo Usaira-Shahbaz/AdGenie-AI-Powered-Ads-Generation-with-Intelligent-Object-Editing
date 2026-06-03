@@ -1,5 +1,39 @@
 @import "tailwindcss";
-body{
+
+body {
     background-color: black;
     color: white;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* ── Professional Scrollbar Styling ────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(91, 240, 165, 0.15); /* Suble Genie Green */
+  border-radius: 10px;
+  transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(91, 240, 165, 0.4);
+  cursor: pointer;
+}
+
+/* Firefox Support */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(91, 240, 165, 0.2) transparent;
+}
+
+/* Smooth Scrolling */
+html {
+  scroll-behavior: smooth;
 }
